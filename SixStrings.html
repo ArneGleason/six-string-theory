@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Six String Theory · 0163</title>
+<link rel="stylesheet" href="src/editor.css">
+<link rel="stylesheet" href="src/theory.css">
+</head>
+<body>
+<main>
+<header>
+  <div class="logo"><svg viewBox="0 0 44 34" aria-hidden="true"><path d="M2 25l9-17m-3 20L20 5M15 29 28 4M22 29 35 4M30 26l10-19M38 23l5-11"/></svg> Six String Theory</div>
+  <div class="row soundBar">
+    <button id="banks" aria-label="Preset banks" title="Browse and manage presets"><span>BANKS ▾</span><strong id="bankLabel"></strong></button>
+    <div class="joined presets"><button id="prev" aria-label="Previous sound">‹</button><select id="preset" aria-label="Sound"></select><button id="next" aria-label="Next sound">›</button></div>
+    <button id="saveSound" title="Save the current sound to My sounds">Save</button>
+  </div>
+  <div class="joined"><button id="a">A</button><button id="b">B</button></div>
+  <button id="copy" title="Copy current sound into other slot">A → B</button>
+  <button id="help" title="Animated guide with sound">▶ Guide</button>
+</header>
+<section class="transport">
+  <button id="play" aria-label="Play phrase" title="Space · Play or stop">▶</button>
+  <select id="phrase" aria-label="Phrase"></select>
+  <strong id="tourName" hidden></strong>
+  <div class="timeline"><div class="row"><span id="tempo"></span><span id="bar"></span></div><div class="progress"><i></i></div></div>
+  <button id="stop" title="Silence all strings and reset mapper">Mute all</button>
+  <label class="output">OUTPUT <input type="range" id="volume" aria-label="Output" min="0" max="100" value="55"></label>
+</section>
+<div id="suggestions" class="row">
+  <button id="toggleTry" aria-expanded="true" aria-controls="trySounds">Try with loop</button>
+  <div class="row" id="trySounds"></div>
+  <button id="returnSound" hidden>↶ Return</button>
+  <button id="playTour" title="Switchback · 64 bars · 2:30">▶ Preset tour</button>
+</div>
+<div id="tourStrip" class="row" hidden>
+  <span>PRESET TOUR</span>
+  <div class="joined">
+    <button id="tourPrev" aria-label="Previous section">‹</button>
+    <select id="tourPart" aria-label="Tour section"></select>
+    <button id="tourNext" aria-label="Next section">›</button>
+  </div>
+  <span id="tourNextSound"></span>
+  <button id="tourKeep" title="Stop the tour and load this sound into the active slot">Keep sound</button>
+</div>
+<section class="neck">
+  <div class="row caption">
+    <strong>Fretboard</strong><span id="mapping">PREVIEW</span><span id="lastNote"></span><span class="spacer"></span>
+    <div class="row stereo" role="group" aria-label="Stereo placement">
+      <label for="pan">Pan</label><input type="range" id="pan" min="-100" max="100" value="0" title="Move all six strings left or right. Double-click to centre."><output for="pan"></output>
+      <label for="width">Width</label><input type="range" id="width" min="0" max="100" value="50" title="Spread the strings from low E on the left to high E on the right. Double-click for mono."><output for="width"></output>
+    </div>
+  </div>
+  <div id="board" aria-label="Click a string and fret to play a note"></div>
+  <div class="row boardFoot">
+    <span id="hand"></span>
+    <div class="row register">Octave
+      <div class="joined" id="octave" role="group" aria-label="String octave">
+        <button data-octave="-2" title="Two octaves down">−2</button>
+        <button data-octave="-1" title="One octave down · Bass">−1</button>
+        <button data-octave="0" title="Written pitch">0</button>
+      </div>
+    </div>
+    <span id="allocation"></span>
+  </div>
+</section>
+<section id="picking" aria-label="Picking controls">
+  <div class="row pickMain">
+    <div class="row"><label for="pickMode">Picking</label>
+      <select id="pickMode" aria-controls="strumOptions"><option>Manual</option><option>Strum</option></select>
+    </div>
+    <div class="row"><label for="stroke">Direction</label>
+      <select id="stroke"><option>Alternate</option><option>Down</option><option>Up</option></select>
+    </div>
+    <div class="row bias"><label for="balance">Force balance</label>
+      <span aria-hidden="true">↓</span><input type="range" id="balance" min="-100" max="100" value="0" title="Left favours downstrokes, right favours upstrokes. Double-click for even force."><span aria-hidden="true">↑</span>
+      <output for="balance" id="accent">Even</output>
+    </div>
+    <div class="row cue"><span>Next</span>
+      <div class="joined" id="cues" role="group" aria-label="Cue next stroke">
+        <button data-pick="Down" aria-label="Cue downstroke" title="Force the next stroke down. Click again to clear. MIDI CC 20 values 1–63.">↓ Down</button>
+        <button data-pick="Up" aria-label="Cue upstroke" title="Force the next stroke up. Click again to clear. MIDI CC 20 values 64–127.">↑ Up</button>
+      </div>
+      <span title="Send a CC 20 pulse before a note. 32 cues down, 96 cues up. Zero is ignored.">CC 20</span>
+    </div>
+  </div>
+  <div class="row" id="strumOptions" role="group" aria-label="Strum settings" hidden>
+    <span>Gather</span>
+    <div class="joined" id="gather" role="group" aria-label="Gather window">
+      <button data-ms="5">Short · 5 ms</button><button data-ms="30">Long · 30 ms</button>
+    </div>
+    <div class="row"><label for="strumStart">Start</label>
+      <select id="strumStart"><option>First key</option><option>Whole chord</option></select>
+    </div>
+    <div class="row"><label for="gap">Per string</label><input type="range" id="gap" min="3" max="40"><output for="gap"></output></div>
+    <span id="caught" title="Key count and time from the first to the last key in the latest group"></span>
+  </div>
+</section>
+<section id="finger" aria-label="String damper">
+  <div class="row fingerMain">
+    <label for="damper">Damper</label>
+    <select id="damper"><option>Manual</option><option>Hold</option><option>Timed touch</option><option>Full stop</option></select>
+    <button id="touch" aria-pressed="false" title="Hold this button or Z to touch the strings. Release to lift.">Touch · Z</button>
+    <div class="row fingerField"><label for="amount">Pressure</label><input type="range" id="amount" min="0" max="100" step="0.1" title="Extra travel for light touches"><output for="amount"></output></div>
+    <div class="row fingerField"><label for="point">Point</label><input type="range" id="point" min="2" max="98" step="0.1"><output for="point"></output></div>
+    <div class="joined" id="nodes"><button data-node="4" title="Quarter length">¼</button><button data-node="3" title="Third length">⅓</button><button data-node="2" title="Half length">½</button></div>
+  </div>
+  <div class="row" id="timing" hidden>
+    <div class="row fingerField"><label for="delay">Delay</label><input type="range" id="delay" min="0" max="100" step="any" title="0–4000 ms · Arrow keys adjust by 1 ms"><output for="delay"></output></div>
+    <div class="row fingerField"><label for="duration">Duration</label><input type="range" id="duration" min="0" max="100" step="any" title="10–2000 ms · Arrow keys adjust by 1 ms"><output for="duration"></output></div>
+    <span id="timingHint"></span>
+  </div>
+</section>
+<div class="model">
+  <section class="setup">
+    <div class="row"><label for="material">Material</label><select id="material"><option>Fibre</option><option>Wire</option><option>Glass</option><option disabled>Custom</option></select></div>
+    <div class="row"><label for="source">Exciter</label><select id="source"><option>Pluck</option><option>Strike</option></select></div>
+    <div class="row"><label for="path">Sustainer</label><select id="path"><option>Off</option><option>Hold</option><option>Climb</option><option>Feedback</option></select></div>
+    <div class="row" id="swellRow" title="Adjusting Swell level selects Feedback"><label for="swellMain">Swell level</label><input type="range" id="swellMain" min="1" max="100"><output for="swellMain" id="swellValue"></output></div>
+  </section>
+  <section class="monitor">
+    <div class="row"><strong id="scopeTitle">Motion</strong><select id="follow" aria-label="Follow string"><option value="-1">Auto</option></select><span class="spacer"></span><span id="scopeTag"></span></div>
+    <canvas id="wave" aria-label="Slowed string motion and magnified violet side modes. Drag to set contact position."></canvas>
+    <div class="row legend"><span class="orange">◆ Contact</span><span class="mint">◉ Drive</span><button id="showSides" aria-pressed="true" title="Show or hide the magnified side motion. Audio stays the same."><svg width="16" height="10" viewBox="0 0 16 10" aria-hidden="true"><path d="M0 5Q2 -3 4 5T8 5T12 5T16 5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>Sides ×64</button><span id="motionReadout"></span></div>
+  </section>
+  <section class="monitor partials">
+    <div class="row"><strong>Partials</strong><span class="spacer"></span><span id="dominant"></span></div>
+    <canvas id="spectrum" aria-label="First sixteen partials and their violet side modes" title="Hover over a partial to inspect its side mode and frequency gap"></canvas>
+    <div class="row legend"><span>Root</span><span class="spacer"></span><span id="sideKey" title="Frequency gap for the strongest side mode. Hover over a bar to inspect another pair.">Side modes</span><span class="spacer"></span><span>16th</span></div>
+    <div class="quality">
+      <div class="joined" id="quality" role="group" aria-label="Engine quality" aria-describedby="qualityHint">
+        <button title="Full detail on the next attack · 32 partials and 13 side modes">Full</button>
+        <button title="Less CPU on the next attack · 16 partials and 7 side modes">Economy</button>
+      </div>
+      <span id="qualityHint" aria-live="polite"></span>
+    </div>
+  </section>
+</div>
+<section id="resonator" aria-label="Physical resonator">
+  <div class="row bodyHeader">
+    <label for="body">Resonator</label>
+    <select id="body" title="Share one vibrating plate or give each string a separate plate"><option>Off</option><option>Shared</option><option>Separate</option></select>
+    <div class="joined" id="materials" role="group" aria-label="Plate material anchors">
+      <button data-material="0">Wood</button><button data-material="50">Plastic</button><button data-material="100">Metal</button>
+    </div>
+    <canvas id="mounts" aria-label="Attachment points from low to high E and vibration at each mount" title="Low E to high E · Drag to spread the mounts"></canvas>
+    <span id="bodyHz" title="Lowest bending mode of the unloaded plate"></span>
+  </div>
+  <div id="plateFields" hidden>
+    <div class="row"><label for="substance">Material</label><input type="range" id="substance" min="0" max="100" title="Wood at 0, plastic at 50 and metal at 100"><output for="substance"></output></div>
+    <div class="row"><label for="size">Size</label><input type="range" id="size" min="22" max="90" step=".1"><output for="size"></output></div>
+    <div class="row"><label for="thickness">Thickness</label><input type="range" id="thickness" min="1" max="10" step=".1"><output for="thickness"></output></div>
+    <div class="row"><label for="spread">Mount spread</label><input type="range" id="spread" min="0" max="100" title="Distance across the plate between the lowest and highest strings"><output for="spread"></output></div>
+    <div class="row"><label for="coupling">Coupling</label><input type="range" id="coupling" min="0" max="100" title="How strongly the strings and plate exchange energy"><output for="coupling"></output></div>
+    <div class="row"><label for="bodyMix">Body mix</label><input type="range" id="bodyMix" min="0" max="100" title="0% hears the coupled strings. 100% hears the plate alone."><output for="bodyMix"></output></div>
+  </div>
+</section>
+<section id="dials"></section>
+<section id="details" hidden>
+  <div class="row"><strong id="detailTitle"></strong><span id="explain"></span><span class="spacer"></span><button id="bypassSide" hidden>Bypass</button><button id="reset">Reset section</button></div>
+  <div id="fields"></div>
+  <div id="beatRow" class="row" hidden>
+    <span id="beatTitle">Upper beats</span>
+    <div class="joined" id="upperBeats" role="group" aria-labelledby="beatTitle">
+      <button title="Keep the original frequency gaps">Original</button>
+      <button title="Leave gaps up to 6 Hz alone, then ease toward 14 Hz">Smooth</button>
+      <button title="Leave gaps up to 3 Hz alone, then ease toward 8 Hz">Slow</button>
+    </div>
+    <span id="beatReadout" title="Fastest active pair on the string shown in Motion"></span>
+  </div>
+  <div id="dampRow" class="row" hidden>
+    <label for="damping">Damping</label>
+    <select id="damping"><option>Normal</option><option>Held only</option><option>Fretted only</option></select>
+    <span id="dampHint"></span>
+  </div>
+</section>
+<section id="modPanel" class="row" aria-label="Modulation" hidden>
+  <strong id="modName"></strong>
+  <button id="modOn" aria-label="Enable modulation">On</button>
+  <button id="modSource" aria-label="Modulation source" hidden></button>
+  <div class="row"><label for="modDepth">Amount</label><input type="range" id="modDepth" min="0" max="100"><output for="modDepth"></output></div>
+  <div class="row" id="modSpeed"><label for="modRate">Speed</label><input type="range" id="modRate" min="0" max="1000"><output for="modRate"></output></div>
+  <div class="row modMonitor" id="modMeter"><span><i></i></span><output id="modNow"></output></div>
+  <div class="joined" id="modPatterns" role="group" aria-label="Spread pattern" hidden>
+    <button title="Rise from the lowest string to the highest">Straight</button>
+    <button title="Fall from the lowest string to the highest">Invert</button>
+    <button title="Alternate below and above the centre">Mix</button>
+  </div>
+  <div id="modStrings" role="group" aria-label="String values from low to high" hidden>
+    <span>E<small></small></span><span>A<small></small></span><span>D<small></small></span>
+    <span>G<small></small></span><span>B<small></small></span><span>e<small></small></span>
+  </div>
+  <button id="modClose" aria-label="Close modulation" title="Hide controls and keep modulation running">×</button>
+</section>
+<footer><span id="status" role="status">Ready</span><span class="spacer"></span>
+  <div id="ambience" class="row">
+    <label for="space">Space</label>
+    <select id="space" title="Choose a room for live playing, loops and the preset tour">
+      <option>Dry</option><option>Booth</option><option>Studio</option><option>Small Hall</option><option>Large Hall</option>
+    </select>
+    <input id="spaceAmount" type="range" min="0" max="100" value="22" aria-label="Space amount" title="Room amount · Double-click to reset" disabled>
+    <output for="spaceAmount">Off</output>
+  </div>
+  <span class="spacer"></span><span class="keys">Play keys <kbd>A</kbd> – <kbd>K</kbd> · C3 – C4</span>
+  <button id="pitchToggle" aria-expanded="false" aria-controls="pitchPanel" title="Switch between MPE and MIDI, select a device or configure the wheels"><span>MPE</span> / <span>MIDI</span> CTRL</button>
+  <div id="pitchPanel" role="region" aria-label="Controller settings" hidden>
+    <div class="row controllerHead">
+      <strong>Controllers</strong>
+      <div class="joined" id="pitchMode" role="group" aria-label="Input mode" aria-describedby="pitchHint">
+        <button title="MIDI Polyphonic Expression · Bend each note independently">MPE</button>
+        <button title="Standard MIDI · Bend the whole chord">MIDI</button>
+      </div>
+      <div class="row" id="memberSettings" hidden><label for="memberRange">Per note</label><select id="memberRange"></select></div>
+      <span class="spacer"></span>
+      <div class="row device"><button id="midi">Enable MIDI input</button></div>
+      <button id="closePitch" aria-label="Close controller settings">×</button>
+    </div>
+    <div id="midiNotice" role="status" hidden></div>
+    <div class="pitchLine">
+      <div class="row wheel"><label for="pitchWheel">Pitch wheel</label>
+        <input type="range" id="pitchWheel" min="-1000" max="1000" value="0" title="Drag to bend the chord. Release to centre."><output for="pitchWheel"></output>
+      </div>
+      <div class="row">
+        <button id="whammy" title="Enable the global pitch wheel. MPE member bends stay independent.">Whammy</button>
+        <label for="bendDown">Down</label><select id="bendDown"></select>
+        <label for="bendUp">Up</label><select id="bendUp"></select>
+      </div>
+      <div class="row"><label for="bendSpread">Spread</label><input id="bendSpread" type="range" min="0" max="100" title="Zero keeps the chord in tune. Raise to bend the high strings further."><output for="bendSpread"></output></div>
+    </div>
+    <div class="pitchLine">
+      <div class="row wheel"><label for="modWheel">Mod wheel</label>
+        <input type="range" id="modWheel" min="0" max="127" value="0" title="CC 1 · Vibrato amount. Double-click to clear."><output for="modWheel"></output>
+      </div>
+      <div class="row"><label for="vibRate">Vibrato rate</label><input type="range" id="vibRate" min="0.5" max="12" step="0.1"><output for="vibRate"></output></div>
+      <div class="row"><label for="vibDepth">Depth</label><input type="range" id="vibDepth" min="0" max="200" title="Maximum pitch swing in cents at full mod wheel"><output for="vibDepth"></output></div>
+    </div>
+    <div id="pitchHint"></div>
+  </div>
+  <span id="version">0163</span>
+</footer>
+</main>
+<dialog id="library" aria-labelledby="libTitle">
+  <div class="row libHead">
+    <h2 id="libTitle">Preset banks</h2>
+    <input id="searchSounds" type="search" placeholder="Search all sounds" aria-label="Search all sounds">
+    <button id="closeLibrary" aria-label="Close preset banks" autofocus>×</button>
+  </div>
+  <div class="row listenBar">
+    <button id="libPlay"></button><select id="libLoop" aria-label="Audition phrase"></select>
+    <span class="spacer"></span><span id="libCurrent"></span>
+    <button id="libReturn" hidden>↶ Return</button>
+  </div>
+  <div class="libGrid">
+    <nav id="bankList" aria-label="Sound banks"></nav>
+    <div id="soundList" role="group" aria-label="Presets"></div>
+  </div>
+  <div class="row libFoot">
+    <button id="importSounds">Import</button><input type="file" accept=".json,application/json" id="bankFile" hidden>
+    <button id="exportSounds">Export</button>
+    <span id="libInfo" role="status"></span>
+    <button id="deleteSound" hidden>Delete</button>
+    <button id="libSave" class="saveAction">Save sound</button>
+    <button id="keepSound">Done</button>
+  </div>
+</dialog>
+<dialog id="saveDialog" aria-labelledby="saveTitle">
+  <form id="saveForm">
+    <h2 id="saveTitle">Save to My sounds</h2>
+    <p id="saveHint"></p>
+    <input id="soundName" aria-label="Sound name" maxlength="48" placeholder="Name your sound" autocomplete="off" required>
+    <p id="saveError" role="alert"></p>
+    <div class="row"><button type="button" id="cancelSave">Cancel</button><span class="spacer"></span>
+      <button type="submit" class="saveAction" id="confirmSave">Save new</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="theory" aria-labelledby="theoryTitle">
+  <div class="row lessonHead">
+    <strong id="theoryTitle">Six String Theory</strong><span class="spacer"></span>
+    <button id="reference">Control reference</button>
+    <button id="exitTheory" aria-label="Close guide" autofocus>×</button>
+  </div>
+  <div class="lessonLayout">
+    <nav id="lessons" aria-label="Chapters"></nav>
+    <article>
+      <div class="row figHead"><span id="figIndex"></span><span class="spacer"></span><span id="figSource">SLOWED MOTION</span></div>
+      <canvas id="illustration" width="1280" height="480" aria-label="Illustration of the current sound"></canvas>
+      <div id="scenes" class="row" aria-label="Compare examples"></div>
+      <div class="explanation" aria-live="polite"><h2 id="lessonTitle"></h2><p id="lessonText"></p></div>
+      <div class="row playback">
+        <button id="lessonPlay" aria-label="Pause guide">Ⅱ</button>
+        <input type="range" id="lessonTime" min="0" value="0" step=".01" aria-label="Guide timeline">
+        <span id="lessonClock"></span>
+        <button id="lessonSound" aria-label="Guide sound" aria-pressed="true">Sound on</button>
+        <button id="lessonNext">Next →</button>
+      </div>
+    </article>
+  </div>
+</dialog>
+<dialog id="guide">
+<h2>Play Six String Theory</h2>
+<p>Choose a Space at the bottom and adjust the amount beside it. Try Studio at 22% with Fingerstyle. Dry bypasses the room. Space follows you across sounds and A/B in this tab. Switchback sets its own room each section, caps the amount at 40% and restores your setting when it ends. Mute all clears the tail. Guide examples stay dry.</p>
+<p>Preset tour plays Switchback once through 64 bars. Jump to any section with the arrows or menu. Stop returns to your sound and phrase. Keep sound ends the tour with the current patch in your active slot.</p>
+<p>The BPM readout follows the performance. First light and Home use Across the Neck at 42% width. Keep sound retains this setting. The factory preset opens to full width.</p>
+<p>Choose Fingerstyle with Nylon Parlor to loop bars 5–8. Follow the thumb on the three bass strings, the answering G string and the tune on the top two strings.</p>
+<p>Start with Open voicings and Across the Neck. Press Play to hear a downstroke travel from low to high across the stereo field. Try Concert Harp for a longer ring or String Choir for a sustained chord.</p>
+<p>Use Re-pick with Bare Wire to check attack continuity. Listen for the soft repeats between accents, then the changing frets and repeated chords. Copper Key uses a strike instead.</p>
+<p>Choose Full or Economy under Partials. The change applies to new attacks. Full keeps all 32 partials and 13 side modes. Economy uses the first 16 partials and seven side modes, so bright attacks may sound softer. Both keep all six strings, the full resonator and all modulation. Your choice stays in this browser across preset changes. The guide always plays in Full.</p>
+<p>Open Banks to browse, search and listen. The arrows step through the current bank. Try with loop offers three sounds per phrase. Choose one to hear it on the next notes. Return brings back your earlier sound. Changing the phrase keeps the sound you selected.</p>
+<p>Save keeps your settings and modulation in My sounds in this browser. The master level, MIDI input and phrase stay independent. Use Export and Import in Banks to carry My sounds to another machine.</p>
+<p>Choose Wood, Plastic or Metal to attach the strings to a plate. Shared lets sounding strings drive each other through the plate. Separate gives each string an identical plate of its own. Off disconnects the body. Try Silver Sheet with Open voicings.</p>
+<p>Slide Material from wood through plastic to metal. Larger plates bend at lower frequencies, thicker plates at higher ones. The Hz display shows the lowest plate resonance before the strings are attached. Drag across the diagram to spread the mounts from one spot toward opposite edges. The dots show local vibration.</p>
+<p>Coupling sets how freely the strings and plate exchange energy. Body mix lets you listen to the strings at 0% or the plate at 100%. The plate can still affect string motion at 0% mix. With zero coupling, nothing drives the plate.</p>
+<p>Click a wave beside a slider or dial to start its own sine oscillator. Amount sets the swing around your setting. At 100% it reaches half the control range in each direction, stopping at the limits. Output stays silent at zero. Speed is in cycles per second. Close the row to keep it running, or use On to bypass it.</p>
+<p>For string controls, click the wave next to On to switch to Spread. Amount sets the range across the strings. Straight rises from low E to high E. Invert reverses it. Mix alternates below and above the centre. Click the six bars to return to the LFO. The same icon stays beside each control when closed. Try Six Currents with Open voicings, then open Side modes → Fine tune and click the bars beside Spacing.</p>
+<p>Try Moving Touch with String crossing. The orange outline marks the next pick position. The pink point moves continuously and affects ringing strings while the damper touches them. Pressure gives light touches extra travel. Use Hold for continuous damping or hold Z in Manual.</p>
+<p>Choose Manual under Picking to play notes directly. Choose Strum to reveal the chord timing controls. Switching back to Manual saves your strum settings for next time.</p>
+<p>Direction works in both modes. Alternate changes direction after each single note or whole chord. Down and Up repeat one direction. Force balance favours downstrokes on the left and upstrokes on the right. Double-click for even force.</p>
+<p>Next outlines the upcoming stroke in mint. Click Down or Up to force one stroke in orange. Click it again to cancel. Alternate continues from the stroke you played. To cue from Bitwig, route notes and stepped MIDI CC 20 pulses to the selected MIDI input. Send 1–63 for down or 64–127 for up before the note. Return to zero between cues. Zero has no effect.</p>
+<p>Strum groups keyboard notes arriving within 5 or 30 ms of the first key. First key sounds immediately, then the remaining strings follow the picking direction. Whole chord waits to map every note together. Down sweeps from the lowest string, Up from the highest.</p>
+<p>Per string sets the time between successive sounding strings. The readout shows how many keys arrived together and their timing spread. Try Open voicings for a written chord on the beat. Single written notes and fret clicks stay direct.</p>
+<p>Pan moves the instrument left or right. Width spreads the six strings evenly from bass on the left to treble on the right. The dots beside each string show the actual positions. Moving Pan toward an edge narrows the available spread. Double-click both sliders for the original centred mono sound.</p>
+<p>Press Play or Space for the selected phrase. The sound menu at the top works independently of the phrase menu. Copy A to B and switch between them while listening.</p>
+<p>Click a fret to pin a note to that string. Play the white keys A S D F G H J K and black keys W E T Y U to hear the automatic mapper. Hold several keys for a chord. Mute all clears the strings and the mapper’s position memory.</p>
+<p>The board shows where each note landed. Amber marks a new attack and mint shows a held note. Set Motion to a string to follow it through the chord. Auto follows the latest held note. Drag across the line to move the contact point for the next attack. Preview shows the first voicing.</p>
+<p>Octave lowers all six strings together, including ringing notes. The board shows the sounding notes and keeps the same fingering. Choose 0 for written pitch, −1 for bass or −2 for sub-bass. The setting travels with the sound.</p>
+<p>Mint shows the string’s combined motion. Violet shows the side modes alone, magnified 64 times before display compression. Both traces are slow illustrations. Click Sides ×64 to hide the overlay. Hover over a partial to isolate its violet trace and see how far apart the pair is in Hz. This only changes the display.</p>
+<p>Drag dials vertically, use arrow keys, or double-click to reset. Open Fine tune for material stiffness, loss, fret pressure and more. Force and position affect the next contact. Ring and feed can shape a note already in motion.</p>
+<p>Watch the centres as you play. Six amber sparks show the force of each attack. Gold points mark where the pick lands on each string. Mint ripples fade as the strings lose energy. The spiral lights as the sustainer feeds them. Violet loops drift with the side modes. These are slowed illustrations. The orange pointers always show your settings.</p>
+<p>Side modes adds a slightly sharper partner to partials 4–16. Try 10% for a metallic edge, 50% for piano-like ringing or 100% for a chorus effect. Turn past the violet tick at 100% for deeper beating up to 200%. In Fine tune, reduce Spacing to slow the beating or press Bypass to compare with the original sound.</p>
+<p>Upper beats lets you calm rapid shimmer while keeping the slower movement. Original follows Spacing across all pairs. Smooth leaves beats up to 6 Hz alone and eases faster pairs toward 14 Hz. Slow starts at 3 Hz and approaches 8 Hz. Switch on a held note and watch the fastest active pair on the displayed string. This setting travels with the sound.</p>
+<p>Choose the Side modes phrase and compare the three Wire sounds under Try with loop. All use 200% depth and 100% spacing. Open the Side modes bank for tighter and wider pairs, then hear Glass Tide and Spinning Wire sweep the spacing at different speeds.</p>
+<p>Try Quick Swell and hold a key. Adjusting Swell level selects Feedback. Force sets the initial vibration. Feed and Build speed control growth toward the target. A resting string needs a little motion to start. Hold and Climb follow the original touch.</p>
+<p>Hold Z or Touch to damp ringing strings. Drag the pink handle along the bottom of Motion or choose ½, ⅓ or ¼ to leave the corresponding harmonics ringing. Pressure sets how much energy the finger absorbs. Ring controls the untouched decay.</p>
+<p>Damper timing starts separately at each new note. Hold keeps the finger down after Delay. Timed touch lifts it after Duration. Full stop silences every partial after Delay, even with feedback. The A/B sounds and phrase survive refresh in this tab.</p>
+<p>Open Feed → Fine tune for Damping. Normal allows a short release. Held only quickly damps released notes, including open strings. Fretted only also excludes fret zero, so some low notes and chords may be unavailable.</p>
+<p>Open MPE / MIDI CTRL at the bottom to switch modes or connect a keyboard. The highlighted mode stays visible when the panel closes. The wheels and MPE keep working. Drag the pitch wheel to bend a chord and release to centre it. Down and Up set the travel in semitones. At zero Spread the intervals stay fixed. At full Spread the low E moves 5.5% less and the high E 5.5% more. Each moving string shows the pitch shift in cents.</p>
+<p>Raise the mod wheel (CC 1) for vibrato. Rate sets the speed and Depth sets the pitch swing at full wheel. Double-click the mod wheel to clear it. Wheel positions are live performance controls. Save stores the whammy and vibrato settings.</p>
+<p>Enable MIDI input and choose a device. MIDI mode accepts both wheels on any channel. In MPE mode, channel 1 controls the shared wheels. Use channels 2–16 for independent bends, one note per channel. Match Per note to the controller’s bend range. Turning Whammy off leaves member bends and vibrato active.</p>
+<button id="close">Close</button>
+</dialog>
+<script src="src/engine.js"></script>
+<script src="src/perform.js"></script>
+<script src="src/editor.js"></script>
+<script src="src/lessons.js"></script>
+<script src="src/theory.js"></script>
+</body>
+</html>
