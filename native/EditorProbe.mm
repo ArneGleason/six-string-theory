@@ -1,5 +1,7 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <mach/mach.h>
+#include "BankFile.h"
+#include "PitchChecks.h"
 #import <WebKit/WebKit.h>
 #include <thread>
 #include <chrono>
@@ -50,6 +52,174 @@ static void snapshot(WKWebView* web,NSString* file) {
     }];
     pump(600);
 }
+// No window, focus request, file picker, device or DAW connection.
+static bool jsCheck(WKWebView* web,NSString* script) {
+    __block bool done=false,pass=false;
+    [web evaluateJavaScript:script completionHandler:^(id result,NSError* error){
+        pass=!error && [result isKindOfClass:[NSNumber class]] && [result boolValue];
+        if (!pass) NSLog(@"Check failed %@ (%@, %@)",script,result,error);
+        done=true;
+    }];
+    for (int i=0;i<200 && !done;++i) pump(10);
+    return pass;
+}
+static bool bankRoundTrip(WKWebView* web) {
+    __block String json;
+    __block bool done=false;
+    [web evaluateJavaScript:@"bankText" completionHandler:^(id result,NSError*){
+        if ([result isKindOfClass:[NSString class]]) json=String::fromUTF8([result UTF8String]);
+        done=true;
+    }];
+    for (int i=0;i<200 && !done;++i) pump(10);
+    TemporaryFile temp(String(".json"));
+    auto file=temp.getFile();
+    String restored;
+    if (!done || !sst::writeBank(file,json) || !sst::readBank(file,restored) || json!=restored) return false;
+    if (!file.replaceWithData("x\0y",3) || sst::readBank(file,json)) return false;
+    if (sst::writeBank(file,String::repeatedString("a",sst::maxBankBytes+1))) return false;
+    auto script="persist([]);importBankText("+JSON::toString(var(restored),true)
+               +");mine.length===2&&mine[0].name===fixture.name&&mine[1].force===81";
+    return jsCheck(web,[NSString stringWithUTF8String:script.toRawUTF8()]);
+}
+// Drive the real mode and range controls, then change Sound from the host.
+// Use a small bend so an erroneous reset to 48 stays inside the search band.
+static bool pitchSettingsCheck(AudioPluginInstance& plugin,WKWebView* web) {
+    MemoryBlock original,saved;
+    plugin.getStateInformation(original);
+    if (!jsCheck(web,@"$('pitchMode').children[0].click();$('memberRange').value=1;$('memberRange').onchange();mpe&&$('memberRange').options.length===48")) return false;
+    pitchcheck::Render r(plugin);
+    pump(200);
+    r.start(false);
+    r.bend(2,16383);
+    bool ok=pitchcheck::measure("editor range 1",r.capture(),pitchcheck::e4,100.);
+    r.bend(2,8192);
+    r.stop();
+    if (!jsCheck(web,@"$('memberRange').value=12;$('memberRange').onchange();true")) return false;
+    auto verify=[&](const char* label) {
+        pump(200);
+        r.start(false);
+        r.bend(2,8276);
+        auto audio=r.capture();
+        r.bend(2,8192);
+        r.stop();
+        return pitchcheck::measure(label,audio,pitchcheck::e4,1200.*84/8191);
+    };
+    ok &= verify("editor range 12");
+    for (auto* p:plugin.getParameters()) if (p->getName(64)=="Sound")
+        p->setValueNotifyingHost(3.f/54);
+    ok &= verify("range after host Sound change");
+    ok &= jsCheck(web,@"current().name==='Long Grain'&&+$('memberRange').value===12");
+    plugin.getStateInformation(saved);
+    plugin.setStateInformation(original.getData(),int(original.getSize()));
+    pump(200);
+    r.tick();
+    plugin.setStateInformation(saved.getData(),int(saved.getSize()));
+    ok &= verify("range after restore");
+    ok &= jsCheck(web,@"mpe&&+$('memberRange').value===12");
+    plugin.setStateInformation(original.getData(),int(original.getSize()));
+    pump(200);
+    r.tick();
+    return ok;
+}
+static int backgroundCheck(AudioPluginInstance& plugin) {
+    auto* parent=[[[NSView alloc] initWithFrame:NSMakeRect(0,0,926,972)] autorelease];
+    std::unique_ptr<AudioProcessorEditor> editor(plugin.createEditorIfNeeded());
+    if (!editor || !parent) return 20;
+    editor->addToDesktop(0,parent);
+    editor->setVisible(true);
+    WKWebView* web=nil;
+    bool loaded=false;
+    for (int attempt=0;attempt<100 && !loaded;++attempt) {
+        pump(50);
+        web=findBrowser(parent);
+        if (web && !web.window && !web.loading)
+            loaded=jsCheck(web,@"typeof initialized!=='undefined'&&initialized");
+    }
+    if (!loaded || !jsCheck(web,@"current().name==='Wire Bloom'")) return 21;
+    if (!pitchSettingsCheck(plugin,web)) return 43;
+    // Exercise the page's actual import/merge/save logic. Intercept the
+    // export at the chooser boundary to keep automated tests noninteractive.
+    if (!jsCheck(web,@"$('banks').click();window.fixture={...current(),name:'Probe Ω',force:67};importBankText(sounds.encode([fixture]));importBankText(sounds.encode([fixture]));mine.length===1")) return 22;
+    if (!jsCheck(web,@"importBankText(sounds.encode([{...fixture,force:81}]));mine.length===2&&mine[1].name==='Probe Ω (2)'")) return 23;
+    if (!jsCheck(web,@"importBankText('{');mine.length===2&&$('libInfo').textContent==='Invalid bank file.'")) return 24;
+    if (!jsCheck(web,@"backend.bank=text=>window.bankText=text;$('exportSounds').click();sounds.decode(bankText)[1].force===81")) return 25;
+    if (!jsCheck(web,@"(()=>{try{vstStorage.setItem('six-string-theory.user-bank.v1','Ω'.repeat(2100000))}catch(e){return e.message.includes('4 MiB')&&sounds.read(vstStorage).length===2}return false})()")) return 45;
+    if (!bankRoundTrip(web)) return 37;
+    if (!jsCheck(web,@"$('closeLibrary').click();loadSound('Probe Ω');current().force===67")) return 26;
+    AudioBuffer<float> audio(2,128);
+    MidiBuffer midi;
+    auto render=[&](int blocks){
+        float peak=0;
+        for (int b=0;b<blocks;++b) {
+            audio.clear();
+            plugin.processBlock(audio,midi);
+            peak=std::max(peak,audio.getMagnitude(0,128));
+        }
+        return peak;
+    };
+    pump(200);
+    render(1);
+    MemoryBlock state;
+    plugin.getStateInformation(state);
+    if (!jsCheck(web,@"persist([]);loadSound('Wire Bloom');mine.length===0")) return 27;
+    pump(150);
+    render(1);
+    plugin.setStateInformation(state.getData(),int(state.getSize()));
+    pump(450);
+    render(1);
+    if (!jsCheck(web,@"mine.length===2&&current().name==='Probe Ω'&&current().force===67")) return 28;
+    if (!jsCheck(web,@"startTour(0);playing&&tourIndex===0")) return 29;
+    pump(150);
+    if (render(150)<.001f) return 30;
+    pump(150);
+    if (!jsCheck(web,@"change('force',0);$('memberRange').value=7;$('memberRange').onchange();$('space').value='Studio';$('spaceAmount').value=35;updateSpace();current().force===0")) return 31;
+    pump(150);
+    if (!jsCheck(web,@"trigger('tour-test',57,3);true")) return 38;
+    pump(150);
+    render(2);
+    pump(150);
+    render(2);
+    pump(150);
+    if (!jsCheck(web,@"view.strings[3]?.pitch===57&&view.strings[3].force===0")) return 39;
+    MemoryBlock duringTour;
+    plugin.getStateInformation(duringTour);
+    // Ending a temporary edit must not change the saved player slot.
+    if (!jsCheck(web,@"stop();current().force===67&&readSpace().room==='Dry'")) return 32;
+    pump(150);
+    render(1);
+    plugin.setStateInformation(duringTour.getData(),int(duringTour.getSize()));
+    pump(350);
+    render(1);
+    if (!jsCheck(web,@"!tourPatch&&+$('memberRange').value===7&&current().force===67&&readSpace().room==='Dry'&&mine.length===2")) return 44;
+    if (!jsCheck(web,@"trigger('pin',57,3);true")) return 33;
+    pump(150);
+    if (render(5)<.001f) return 34;
+    pump(150);
+    render(1);
+    pump(150);
+    if (!jsCheck(web,@"view.strings[3]?.pitch===57&&Math.abs(view.strings[3].force-.9*67/80)<.001")) return 35;
+    editor.reset();
+    if (render(180)>.95f || render(1)!=0) return 36;
+    // Closing an editor must release its own notes without killing host MIDI.
+    midi.addEvent(MidiMessage::noteOn(1,40,uint8(100)),0);
+    render(1);
+    midi.clear();
+    editor.reset(plugin.createEditorIfNeeded());
+    if (!editor) return 40;
+    editor->addToDesktop(0,parent);
+    editor->setVisible(true);
+    pump(300);
+    editor.reset();
+    render(200);
+    if (render(1)<.001f) return 41;
+    midi.addEvent(MidiMessage::noteOff(1,40),0);
+    render(1);
+    midi.clear();
+    render(180);
+    if (render(1)!=0) return 42;
+    std::cout<<"Windowless VST3 editor checks passed"<<std::endl;
+    return 0;
+}
 int main(int argc,char** argv) {
     if (argc<2) return 1;
     ScopedJuceInitialiser_GUI init;
@@ -60,6 +230,11 @@ int main(int argc,char** argv) {
     auto plugin=format.createInstanceFromDescription(*types[0],48000,128);
     if (!plugin) return 3;
     plugin->prepareToPlay(48000,128);
+    if (argc==3 && String(argv[2])=="--background") {
+        int result=backgroundCheck(*plugin);
+        plugin->releaseResources();
+        return result;
+    }
     if (argc==2) measure("Closed");
     {
         std::unique_ptr<AudioProcessorEditor> editor(plugin->createEditorIfNeeded());

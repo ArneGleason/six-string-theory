@@ -1,5 +1,6 @@
 #pragma once
 #include "Bridge.h"
+#include "BankFile.h"
 #include "Page.h"
 #include <juce_gui_extra/juce_gui_extra.h>
 
@@ -108,6 +109,27 @@ class Editor final : public AudioProcessorEditor, private Timer {
         return Array<var>{roundToInt(param(0)->getValue()*54),param(1)->getValue()>.5f,
                           param(2)->getValue()*100,param(10)->getValue()>.5f};
     }
+    std::unique_ptr<FileChooser> chooser;
+    void chooseBank(bool exporting,String json) {
+        if (chooser) return;
+        auto name=exporting?File::getSpecialLocation(File::userDocumentsDirectory)
+                              .getChildFile("Six-String-Theory-My-sounds.json"):File();
+        chooser=std::make_unique<FileChooser>(exporting?"Export My sounds":"Import sounds",
+                                               name,"*.json",true,false,this);
+        using F=FileBrowserComponent;
+        int mode=exporting?F::saveMode|F::warnAboutOverwriting:F::openMode;
+        chooser->launchAsync(mode|F::canSelectFiles,
+            [safe=SafePointer<Editor>(this),version=revision,exporting,json](const FileChooser& fc) {
+                if (!safe) return;
+                auto file=fc.getResult();
+                safe->chooser.reset();
+                if (file==File() || safe->bridge.revision.load()!=version) return;
+                String text;
+                auto result=exporting?writeBank(file,json):readBank(file,text);
+                safe->browser->emitEventIfBrowserIsVisible("bank",
+                    Array<var>{version,exporting,result.getErrorMessage(),text});
+            });
+    }
     void receive(const var& data) {
         auto type=data["type"].toString();
         if (type=="ready") {
@@ -116,12 +138,29 @@ class Editor final : public AudioProcessorEditor, private Timer {
             return;
         }
         if (int(data["revision"])!=bridge.revision.load()) return;
+        if (type=="importBank" || type=="exportBank") {
+            chooseBank(type=="exportBank",data["json"].toString());
+            return;
+        }
+        // An intervening project restore must not stamp an old page event
+        // with the new generation. Only producers acquire this lock.
+        auto postCurrent=[&](const auto& event) {
+            juce::ScopedLock lock(bridge.writers);
+            if (int(data["revision"])==bridge.revision.load()) bridge.post(event);
+        };
+        if (type=="scene") {
+            auto c=editCommand(0,data["patch"],data["space"]);
+            c.run=int(data["run"]);
+            c.section=int(bounded(data["part"],0,15));
+            postCurrent(c);
+            return;
+        }
         if (type=="guide") {
             Command guide;
             guide.kind=Command::guide;
             guide.index=int(bounded(data["chapter"],0,std::size(tracks)-11));
             guide.value=bounded(data["time"],0,60);
-            bridge.post(guide);
+            postCurrent(guide);
             return;
         }
         if (type=="start") {
@@ -130,7 +169,7 @@ class Editor final : public AudioProcessorEditor, private Timer {
             start.section=int(bounded(data.getProperty("part",-1),-1,15));
             start.index=start.section>=0?9:int(bounded(data["index"],0,8));
             start.run=int(data["run"]);
-            bridge.post(start);
+            postCurrent(start);
             idle=false;
             return;
         }
@@ -164,7 +203,7 @@ class Editor final : public AudioProcessorEditor, private Timer {
             c.value=bounded(data["value"],-1,1);
         } else if (type=="resetWheels") c.kind=Command::reset;
         else if (type!="stop") return;
-        bridge.post(c);
+        postCurrent(c);
     }
     void timerCallback() override {
         if (!loaded || !isShowing()) return;

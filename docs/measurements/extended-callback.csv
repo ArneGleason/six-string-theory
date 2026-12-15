@@ -1,0 +1,25 @@
+sound,quality,rate,frames,baseline_mean_us,corrected_mean_us,cached_mean_us,cached_p99_us,cached_max_us,cached_mean_percent,cached_overruns
+Originals / Wire Bloom,Full,48000,64,9.73772,10.2864,9.515,15.833,53.959,0.713625,0
+Originals / Wire Bloom,Full,48000,128,14.7834,16.6296,13.9924,21.916,50.875,0.524716,0
+Originals / Wire Bloom,Full,48000,256,28.1214,32.2117,27.0935,36.959,75.209,0.508004,0
+Originals / Wire Bloom,Full,48000,512,55.0719,63.3933,52.9577,63.291,103.375,0.496478,0
+Originals / Wire Bloom,Economy,48000,64,5.79997,6.71826,5.34695,6.75,40.583,0.401021,0
+Originals / Wire Bloom,Economy,48000,128,8.89141,10.7487,9.07468,14.958,66.958,0.3403,0
+Originals / Wire Bloom,Economy,48000,256,16.9736,20.6536,17.1073,24.083,53.666,0.320761,0
+Originals / Wire Bloom,Economy,48000,512,32.7462,40.1282,33.1678,41.583,72.375,0.310948,0
+Workshop / Six Bridges,Full,48000,64,13.6766,13.7244,13.5851,21.042,65.25,1.01888,0
+Workshop / Six Bridges,Full,48000,128,25.3507,25.4413,25.2974,35.042,71.875,0.948651,0
+Workshop / Six Bridges,Full,48000,256,49.7295,50.0573,49.5551,64.875,127.75,0.929158,0
+Workshop / Six Bridges,Full,48000,512,98.3036,102.155,98.1881,137.875,168.958,0.920513,0
+Workshop / Six Bridges,Economy,48000,64,11.6771,11.5964,11.4009,16.791,105,0.855071,0
+Workshop / Six Bridges,Economy,48000,128,21.6772,21.7275,21.2601,28.291,86.583,0.797255,0
+Workshop / Six Bridges,Economy,48000,256,42.2772,43.4725,41.6737,54.959,88.333,0.781382,0
+Workshop / Six Bridges,Economy,48000,512,83.8031,83.5639,81.8525,101.917,135.833,0.767367,0
+In motion / Everything Moves,Full,48000,64,16.8029,16.8473,15.0504,21.792,56.75,1.12878,0
+In motion / Everything Moves,Full,48000,128,26.6122,27.0208,24.9352,32.792,72.125,0.935068,0
+In motion / Everything Moves,Full,48000,256,52.1699,52.496,48.8372,62.084,93.792,0.915698,0
+In motion / Everything Moves,Full,48000,512,103.857,104.371,97.2053,130,162.917,0.9113,0
+In motion / Everything Moves,Economy,48000,64,12.5556,12.4871,11.5106,16.167,48.125,0.863298,0
+In motion / Everything Moves,Economy,48000,128,20.644,20.5574,19.4107,25.833,55.125,0.727901,0
+In motion / Everything Moves,Economy,48000,256,40.5011,39.7824,38.4113,64.292,120.25,0.720213,0
+In motion / Everything Moves,Economy,48000,512,79.5334,78.168,76.6405,118.958,211.583,0.718504,0

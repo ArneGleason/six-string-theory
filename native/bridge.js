@@ -20,21 +20,31 @@ for(const event of ['pointermove','pointerleave'])
 const vst=window.__JUCE__.backend
 let revision=0
 const sendNative=message=>vst.emitEvent('sst',{...message,revision})
+let bankDirty=false
 const vstStorage={
   values:{},
   getItem(key){return this.values[key]??null},
-  setItem(key,value){this.values[key]=value;saveEditor()}
+  setItem(key,value){
+    if(!restoring&&key==='six-string-theory.user-bank.v1'){
+      // Check the merged, formatted bank so it can still be exported.
+      if(new TextEncoder().encode(value).length>4*1024*1024)throw Error('My sounds would exceed 4 MiB.')
+      bankDirty=true
+    }
+    this.values[key]=value
+    saveEditor()
+  }
 }
 let initialized=false,restoring=false,queued=false,hostIndex=0
 
-let lastControls=[],edited
+let lastControls=[],lastRange,edited
 function saveEditor(){
   if(!initialized||restoring||queued)return
   queued=true
   queueMicrotask(()=>{
     queued=false
     if(restoring)return
-    if(tourPatch){
+    const memberRange=+$('memberRange').value
+    if(tourPatch&&!bankDirty&&memberRange===lastRange){
       // The tour owns a temporary patch. Global controls remain live.
       const controls=[hostIndex,economy,+$('volume').value,mpe]
       const changed=controls.map((v,i)=>i>0&&v!==lastControls[i])
@@ -42,21 +52,26 @@ function saveEditor(){
       if(changed.some(Boolean))sendNative({type:'controls',changed,state:{index:hostIndex,economy,volume:controls[2],mpe}})
       return
     }
+    // Range is global. Saving it during a tour must retain the player slot and room.
+    bankDirty=false
+    lastRange=memberRange
+    const player=slots[active]
     if(showPreview&&lightsDirty)repaintEditor()
-    const index=sounds.factory.findIndex(s=>s.patch.name===current().name)
-    if(index>=0)hostIndex=index
-    edited={index:hostIndex,patch:structuredClone(current())}
+    const index=sounds.factory.findIndex(s=>s.patch.name===player.name)
+    if(!tourPatch&&index>=0)hostIndex=index
+    edited={index:hostIndex,patch:structuredClone(player)}
     const controls=[hostIndex,economy,+$('volume').value,mpe]
     const changed=controls.map((v,i)=>v!==lastControls[i])
     lastControls=controls
-    sendNative({type:'state',changed,state:{index:hostIndex,patch:livePatch(),volume:+$('volume').value,
-      economy,mpe,slots,active,previous,mine,phrase:$('phrase').value,open,space:readSpace()}})
+    sendNative({type:'state',changed,state:{index:hostIndex,patch:tourPatch?{...player,memberRange,touching:false}:livePatch(),volume:+$('volume').value,
+      economy,mpe,slots,active,previous,mine,phrase:$('phrase').value,open,space:beforeTourSpace??readSpace()}})
   })
 }
 function syncHost([index,eco,level,mode],saved){
   restoring=true
   try{
     if(saved!==undefined){
+      bankDirty=false
       noteIds.clear()
       playing=false;showPreview=true;leaveTour()
       edited=null
@@ -82,6 +97,7 @@ function syncHost([index,eco,level,mode],saved){
       showSpace(saved.space)
       menuBank=null
     }
+    if(saved!==undefined)lastRange=+$('memberRange').value
     const switched=!initialized||index!==hostIndex||saved!==undefined
     if(switched)slots[active]=structuredClone(edited?.index===index?edited.patch:sounds.factory[index].patch)
     hostIndex=index
@@ -131,7 +147,18 @@ function noteEvent(message){
     noteIds.delete(message.id)
   }
 }
+// Only explicit user edits are sent back. A late telemetry frame that
+// displays the next section must never reapply its defaults to the DSP.
+function patchChanged(){
+  if(tourPatch)sendNative({type:'scene',part:tourIndex,run,patch:livePatch(),space:readSpace()})
+  saveEditor()
+}
 function pluginBackend(observer){
+  vst.addEventListener('bank',([version,exporting,error,text])=>{
+    if(version!==revision)return
+    if(error||exporting)$('libInfo').textContent=error||'Exported My sounds.'
+    else importBankText(text)
+  })
   vst.addEventListener('frame',frame=>{
     if(playing&&frame.run!==run)return
     if(playing&&!frame.running){
@@ -162,11 +189,12 @@ function pluginBackend(observer){
     animate(performance.now())
   })
   return {
-    space:saveEditor,
+    bank(json){sendNative(json===undefined?{type:'importBank'}:{type:'exportBank',json})},
+    space:patchChanged,
     guide(open){if(open){if(playing)stop();else sendNative({type:'stop'})}},
     lesson(chapter,time){sendNative(chapter==null?{type:'stop'}:{type:'guide',chapter,time})},
     async send(m){
-      if(m.type==='patch')saveEditor()
+      if(m.type==='patch')patchChanged()
       else if(m.type==='start'||m.type==='stop'){noteIds.clear();sendNative(m)}
       else if(m.type==='on'||m.type==='off')noteEvent(m)
       else sendNative(m)

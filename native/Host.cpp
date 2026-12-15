@@ -1,5 +1,6 @@
 #include <juce_audio_processors_headless/juce_audio_processors_headless.h>
 #include "Bridge.h"
+#include "PitchChecks.h"
 #include <chrono>
 #include <fstream>
 #include <iostream>
@@ -11,6 +12,8 @@ static void check(bool ok,const String& message) {
 }
 static AudioProcessorParameter& parameter(AudioPluginInstance& plugin,String name) {
     for (auto* p:plugin.getParameters()) if (p->getName(128)==name) return *p;
+    // Keep the render probe usable with the previous review bundle.
+    if (name=="MPE (1-48 semitones)") return parameter(plugin,"MPE (48 semitones)");
     throw std::runtime_error("Missing parameter "+name.toStdString());
 }
 
@@ -42,6 +45,120 @@ static void bridgeChecks() {
     for (int i=0;i<150;++i) b.post(note);
     b.consume(e);
     check(!e.size && !e.wait,"Overflow stuck note");
+
+    edit.sound.patch.damper=2;
+    edit.sound.patch.delay=150;
+    edit.sound.patch.duration=50;
+    edit.sound.mods[0]={&sst::Patch::duration,1,1000,5,1,0};
+    edit.apply(e);
+    e.on({40,1,.9,0});
+    float l[128],r[128];
+    e.render(l,r,128);
+    auto& voice=e.voices[0];
+    double duration=voice.end-voice.start;
+    check(voice.contact==0 && voice.start==7200,"Initial touch timing");
+    edit.sound.patch.delay=0;
+    edit.sound.patch.duration=300;
+    edit.apply(e);
+    e.render(l,r,128);
+    check(voice.start==0 && voice.end==duration && voice.contact>0,"Manual and latched timing");
+    edit.sound.patch.damping=2;
+    edit.apply(e);
+    check(voice.release>=0,"Fretted-only edit left open string held");
+}
+
+static void tourChecks() {
+    sst::Engine e;
+    sst::Space room;
+    room.prepare(48000);
+    room.set(2,.6);
+    e.space=&room;
+    sst::Bridge bridge;
+    sst::Command start;
+    start.kind=sst::Command::start;
+    start.index=9;
+    start.section=0;
+    start.run=4;
+    bridge.post(start);
+    sst::Edit edit;
+    edit.sound=sst::cues[0].sound;
+    edit.sound.patch.force=0;
+    edit.section=0;
+    edit.run=4;
+    edit.room=4;
+    edit.amount=.85;
+    auto original=e.selected().patch.force;
+    bridge.post(edit);
+    bridge.consume(e);
+    check(e.part==0 && e.selected().patch.force==0 && e.trim==sst::cues[0].trim,"Same-block tour edit");
+    check(room.next==4 && room.amount==.4,"Tour room limit");
+    float l[128],r[128];
+    bool attacked=false;
+    for (int block=0;block<1000 && !attacked;++block) {
+        e.render(l,r,128);
+        for (const auto& voice:e.voices) if (voice.live()) {
+            attacked=true;
+            check(voice.force==0,"First tour attack missed edit");
+        }
+    }
+    check(attacked,"No first tour attack");
+    sst::Edit player;
+    player.index=e.controls.sound;
+    player.sound=e.customIndex>=0?e.custom:sst::sounds[player.index];
+    player.room=2;
+    player.amount=.6;
+    player.range=7;
+    bridge.post(player);
+    bridge.consume(e);
+    for (int block=0;e.part==0 && block<6000;++block) e.render(l,r,128);
+    check(e.memberRange==7,"Tour lost controller range");
+    check(e.part==1 && e.selected().patch.force==sst::cues[1].sound.patch.force,"Scene boundary");
+    bridge.post(edit);
+    bridge.consume(e);
+    check(room.next==sst::cues[1].room && e.selected().patch.force!=0,"Stale section edit");
+    start.run=5;
+    bridge.post(start);
+    bridge.post(edit);
+    bridge.consume(e);
+    e.render(l,r,128);
+    check(e.selected().patch.force!=0,"Stale run edit");
+    bridge.post(sst::Command{});
+    bridge.consume(e);
+    check(e.selected().patch.force==original && e.trim==1 && room.room==2 && room.amount==.6,
+          "Temporary edits escaped the tour");
+}
+
+static void hostChecks(AudioPluginInstance& plugin) {
+    for (int rate:{44100,48000,96000}) {
+        plugin.releaseResources();
+        plugin.prepareToPlay(rate,512);
+        AudioBuffer<float> buffer(2,512);
+        MidiBuffer midi;
+        auto render=[&](int frames){
+            buffer.setSize(2,frames,false,false,true);
+            buffer.clear();
+            plugin.processBlock(buffer,midi);
+            midi.clear();
+            for (int c=0;c<2;++c) for (int n=0;n<frames;++n)
+                check(std::isfinite(buffer.getSample(c,n)) && std::abs(buffer.getSample(c,n))<.95f,"Host bounds");
+            return buffer.getMagnitude(0,frames);
+        };
+        midi.addEvent(MidiMessage::noteOn(1,57,uint8(100)),0);
+        check(render(127)>.001f,"Note on after prepare");
+        midi.addEvent(MidiMessage::controllerEvent(1,64,127),0);
+        midi.addEvent(MidiMessage::noteOff(1,57),1);
+        for (int frames=0;frames<rate;frames+=640) { render(1); render(127); render(512); }
+        check(render(256)>.001f,"Host CC64 did not hold");
+        midi.addEvent(MidiMessage::controllerEvent(1,64,0),0);
+        for (int frames=0;frames<rate/2;frames+=512) render(512);
+        check(render(127)==0,"Host CC64 did not release");
+        midi.addEvent(MidiMessage::noteOn(1,57,uint8(100)),0);
+        render(128);
+        midi.addEvent(MidiMessage::controllerEvent(1,120,0),0);
+        check(render(128)==0,"Host CC120 did not silence");
+    }
+    plugin.releaseResources();
+    plugin.prepareToPlay(48000,128);
 }
 
 static void benchmark(AudioPluginInstance& plugin,const char* capture) {
@@ -137,6 +254,12 @@ int main(int argc,char** argv) try {
     check(instance!=nullptr,error);
     auto& plugin=*instance;
     plugin.prepareToPlay(48000,128);
+    if (argc==3 && String(argv[2])=="--pitch") {
+        bool ok=pitchcheck::run(plugin,parameter(plugin,"MPE (1-48 semitones)"),parameter(plugin,"Quality"));
+        plugin.releaseResources();
+        return ok?0:1;
+    }
+    if (argc==2) { tourChecks(); hostChecks(plugin); }
     check(plugin.getTotalNumOutputChannels()==2 && plugin.acceptsMidi(),"Invalid buses");
     AudioBuffer<float> buffer(2,128);
     MidiBuffer midi;
@@ -169,7 +292,7 @@ int main(int argc,char** argv) try {
         // Skip the wrapper's synthetic MIDI CC and bypass parameters.
         const char* names[]={"Sound","Quality","Output (%)","Ring offset","Pick position offset",
                              "Feed offset","Width offset","Side modes offset","Touch string",
-                             "Touch point offset","MPE (48 semitones)"};
+                             "Touch point offset","MPE (1-48 semitones)"};
         for (auto name:names) {
             auto& p=parameter(plugin,name);
             p.setValueNotifyingHost(p.getNumSteps()==2?1.f:p.getNumSteps()==55?35.f/54:.65f);

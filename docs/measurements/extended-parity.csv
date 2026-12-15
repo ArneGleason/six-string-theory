@@ -1,0 +1,19 @@
+case,initial_mode,baseline_db,current_db,baseline_peak_error,current_peak_error,current_energy_from_block_875
+Wire Bloom,Full,-137.68,-137.68,0.000001345,0.000001345,4967
+Wire Bloom,Economy,-137.69,-137.69,0.000001295,0.000001295,4904
+Six Bridges,Full,-101.92,-101.92,0.000005471,0.000005471,9.888
+Six Bridges,Economy,-101.92,-101.92,0.000005471,0.000005471,9.888
+Everything Moves,Full,-62.54,-62.54,0.002533,0.002533,5535
+Everything Moves,Economy,-62.55,-62.55,0.002528,0.002528,5531
+Re-pick + quality,Full,-11.94,-131.61,0.3606,0.000005153,1.073e+4
+Re-pick + quality,Economy,-12.00,-131.61,0.3570,0.000005144,1.080e+4
+Booth,Full,-25.43,-129.78,0.1682,0.000001203,0.00001597
+Booth,Economy,-25.41,-129.79,0.1675,0.000001185,0.00001579
+Studio,Full,-26.03,-128.92,0.1682,0.000001203,0.1296
+Studio,Economy,-26.01,-128.94,0.1675,0.000001185,0.1281
+Small Hall,Full,-26.02,-127.08,0.1682,0.000001201,5.364
+Small Hall,Economy,-26.00,-127.10,0.1675,0.000001185,5.300
+Large Hall,Full,-25.71,-126.29,0.1682,0.000001448,23.88
+Large Hall,Economy,-25.69,-126.31,0.1675,0.000001435,23.58
+Room transitions,Full,-25.46,-144.34,0.1679,5.960e-8,0.000
+Room transitions,Economy,-25.44,-144.32,0.1669,4.470e-8,0.000

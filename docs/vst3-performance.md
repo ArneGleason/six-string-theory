@@ -1,5 +1,7 @@
 # VST3 performance and audio comparisons
 
+These are historical results through b7ba533. The “final” build and sample comparisons below predate the pickup and room corrections. See [current parity tests and callback timings](vst3-parity.md).
+
 Measured on this Apple M5 Max, arm64, Darwin 25.6.0, Release, Apple Clang 21 and JUCE 8.0.12. One plug-in instance. The results describe this machine and these workloads. They cannot predict a low-powered machine's capacity.
 
 ## Audio callback

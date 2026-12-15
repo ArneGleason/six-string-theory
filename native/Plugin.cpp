@@ -35,7 +35,7 @@ class Instrument final : public juce::AudioProcessor {
     Float* side=param<Float>("side","Side modes offset",-200.f,200.f,0.f);
     Toggle* touch=param<Toggle>("touch","Touch string",false);
     Float* point=param<Float>("point","Touch point offset",-96.f,96.f,0.f);
-    Toggle* mpe=param<Toggle>("mpe","MPE (48 semitones)",false);
+    Toggle* mpe=param<Toggle>("mpe","MPE (1-48 semitones)",false);
 public:
     Instrument():AudioProcessor(BusesProperties().withOutput("Out",juce::AudioChannelSet::stereo(),true)) {}
     const juce::String getName() const override { return JucePlugin_Name; }
@@ -70,7 +70,7 @@ public:
         bool firstKey=engine.firstKey;
         engine.stopTrack();
         bool whammy=engine.whammy,bypass=engine.bypassSide;
-        engine={};
+        engine.resetInPlace();
         engine.rate=rate;
         space.reset();
         engine.space=&space;

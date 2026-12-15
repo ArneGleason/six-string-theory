@@ -20,10 +20,10 @@ struct Space {
         for (int i=0;i<8;++i) lines[i].data.resize(size_t(std::ceil(rate*paths[i]*.0015)));
         reset();
     }
-    void reset() {
+    void reset(bool silent=true) {
         room=next;
         tail=age=0;
-        mix=0;
+        mix=room && silent?amount:0;
         if (!room) return;
         constexpr double rooms[][3]={{.36,.32,4100},{.62,.77,5700},{1,1.55,6900},{1.46,3.1,7700}};
         auto& props=rooms[room-1];
@@ -38,17 +38,17 @@ struct Space {
             l.gain=std::pow(.001,l.length/(rate*props[1]))/std::sqrt(8.);
         }
     }
-    void set(int id,double wet) {
+    void set(int id,double wet,bool silent=true) {
         amount=wet;
         next=wet?id:0;
-        if (!tail && next!=room) reset();
+        if (!tail) reset(silent);
     }
     void tick(double& left,double& right,bool signal) {
         if (signal) tail=life;
         if (!tail) return;
         double step=1/(rate*.024);
         mix+=std::clamp((room==next?amount:0)-mix,-step,step);
-        if (mix<=0) { reset(); return; }
+        if (mix<=0) { reset(false); return; }
         double wl=0,wr=0,h[8];
         for (int j=0;j<8;++j) {
             auto& l=lines[j];

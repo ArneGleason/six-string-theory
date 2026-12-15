@@ -36,23 +36,38 @@ struct Command {
 };
 
 struct Edit {
-    int index=-1;
+    int index=-1, section=-1, run=0;
     unsigned generation=0;
     Sound sound{};
     bool whammy=true, bypass=false, manual=false, firstKey=false;
     double range=48,amount=0;
     int room=0;
     void apply(Engine& e) const {
-        if (e.selected().patch.body!=sound.patch.body) e.plate={};
-        if (e.space) e.space->set(room,amount);
-        e.trim=1;
-        e.custom=sound;
-        e.customIndex=index;
-        e.whammy=whammy;
-        e.bypassSide=bypass;
-        e.memberRange=range;
-        e.manual=manual;
-        e.firstKey=firstKey;
+        if (section>=0) {
+            if (e.run!=run || e.part!=section || section>=16) return;
+            e.patchChanging(sound.patch);
+            e.scene=sound;
+            e.sceneWhammy=whammy;
+            e.sceneBypass=bypass;
+            e.sceneManual=manual;
+            e.sceneFirst=firstKey;
+            e.setSpace(room,std::min(.4,amount));
+        } else {
+            if (e.part<0) e.patchChanging(sound.patch);
+            e.custom=sound;
+            e.customIndex=index;
+            e.whammy=whammy;
+            e.bypassSide=bypass;
+            e.memberRange=range;
+            e.manual=manual;
+            e.firstKey=firstKey;
+            if (e.part>=0) {
+                e.savedRoom=amount?room:0;
+                e.savedWet=amount;
+                return;
+            }
+            e.setSpace(room,amount);
+        }
         e.smoothed.source=sound.patch.source;
         e.smoothed.path=sound.patch.path;
         e.smoothed.body=sound.patch.body;
@@ -101,18 +116,32 @@ inline Edit editCommand(int index,const juce::var& patch,const juce::var& space)
     return c;
 }
 
-// Producers (editor and host state restoration) serialize off the render
-// thread. The consumer never locks, allocates or waits for an editor.
-struct Bridge {
-    juce::CriticalSection writers;
-    juce::String saved;
-    // Coalesce patch drags while a host has suspended rendering. The producer
-    // and consumer each own one buffer. Only the middle buffer changes hands.
+// The writer and reader own distinct slots. Only the middle slot swaps
+// hands. Coalesce continuous edits even during prolonged host suspension.
+struct LatestEdit {
     static_assert(std::atomic<int>::is_always_lock_free);
     static constexpr int dirty=4;
     Edit edits[3];
     int writeIndex=0, readIndex=1;
     std::atomic<int> middle{2};
+    void post(const Edit& c,unsigned generation) {
+        edits[writeIndex]=c;
+        edits[writeIndex].generation=generation;
+        writeIndex=middle.exchange(writeIndex|dirty,std::memory_order_acq_rel)&3;
+    }
+    bool take() {
+        if (!(middle.load(std::memory_order_acquire)&dirty)) return false;
+        readIndex=middle.exchange(readIndex,std::memory_order_acq_rel)&3;
+        return true;
+    }
+    Edit& current() { return edits[readIndex]; }
+};
+
+// Producers serialize off the render thread. The consumer never waits.
+struct Bridge {
+    juce::CriticalSection writers;
+    juce::String saved;
+    LatestEdit patch, tour;
     unsigned generation=0, applied=0;
     bool pending=false;
     Command commands[128];
@@ -125,9 +154,7 @@ struct Bridge {
     void post(const Edit& c,bool restore=false) {
         juce::ScopedLock lock(writers);
         if (restore) ++generation;
-        edits[writeIndex]=c;
-        edits[writeIndex].generation=generation;
-        writeIndex=middle.exchange(writeIndex|dirty,std::memory_order_acq_rel)&3;
+        (c.section<0?patch:tour).post(c,generation);
     }
     void post(const Command& c) {
         juce::ScopedLock lock(writers);
@@ -139,24 +166,27 @@ struct Bridge {
         else overflow=true;
     }
     void consume(Engine& engine) {
+        // Snapshot edits before the FIFO so an earlier Start cannot be missed.
+        const bool sceneReceived=tour.take();
         auto read=fifo.read(fifo.getNumReady());
-        if (middle.load(std::memory_order_acquire)&dirty) {
-            readIndex=middle.exchange(readIndex,std::memory_order_acq_rel)&3;
-            pending=true;
-        }
-        auto& edit=edits[readIndex];
+        const bool received=patch.take();
+        if (received) pending=true;
+        auto& edit=patch.current();
         if (edit.generation!=applied) {
             applied=edit.generation;
             engine.stopTrack();
             auto rate=engine.rate;
             auto controls=engine.controls;
             auto space=engine.space;
-            engine={};
+            engine.resetInPlace();
             engine.rate=rate;
             engine.controls=controls;
             engine.space=space;
             if (space) { space->set(edit.room,edit.amount); space->reset(); }
         }
+        // Per-note travel is a controller setting, even when Sound
+        // automation selects a different preset from the saved edit.
+        if (received) engine.memberRange=edit.range;
         if (edit.index==engine.controls.sound &&
             (pending || engine.customIndex!=edit.index)) {
             edit.apply(engine);
@@ -166,6 +196,14 @@ struct Bridge {
         read.forEach([&](int i){
             if (commands[i].generation==applied) commands[i].apply(engine);
         });
+        if (sceneReceived) {
+            auto& scene=tour.current();
+            if (scene.generation==applied && engine.track==&tracks[9] && engine.run==scene.run) {
+                // A start and a knob drag can arrive in the same block.
+                if (engine.part<0) engine.schedule(1,true);
+                scene.apply(engine);
+            }
+        }
         if (overflow.exchange(false)) {
             engine.stopTrack();
             engine.silence();

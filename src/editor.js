@@ -430,6 +430,7 @@ function savePrompt(mode){
   $('saveTitle').textContent=remove?'Delete “'+name+'”?':'Save to My sounds'
   $('saveHint').textContent=remove?'The saved copy will be removed from this browser. Your current settings will stay in the editor.':
     'Saved in this browser. Export My sounds from Banks for a backup.'
+  if(backend.bank)$('saveHint').textContent=remove?'Remove the saved copy from this instance. Your current settings will stay in the editor.':'Save your project to retain My sounds. Export from Banks for a backup.'
   $('soundName').hidden=remove
   $('soundName').required=!remove
   $('soundName').value=lookup(name).bank===userBank?name:''
@@ -482,23 +483,28 @@ $('saveForm').onsubmit=e=>{
   }catch(error){$('saveError').textContent=saveMessage(error)}
 }
 $('exportSounds').onclick=()=>{
+  if(backend.bank)return backend.bank(sounds.encode(mine))
   const a=document.createElement('a')
   a.download='Six-String-Theory-My-sounds.json'
   a.href=URL.createObjectURL(new Blob([sounds.encode(mine)],{type:'application/json'}))
   a.click()
   setTimeout(()=>URL.revokeObjectURL(a.href),1000)
 }
-$('importSounds').onclick=()=>$('bankFile').click()
-$('bankFile').onchange=async e=>{
-  const file=e.target.files[0]
-  if(!file)return
+$('importSounds').onclick=()=>backend.bank?backend.bank():$('bankFile').click()
+function importBankText(text){
   try{
-    const incoming=sounds.decode(await file.text())
+    const incoming=sounds.decode(text)
     const before=mine.length
     persist(sounds.merge(mine,incoming))
     listBank(userBank)
     $('libInfo').textContent='Added '+(mine.length-before)+' to My sounds.'
   }catch(error){$('libInfo').textContent=error instanceof SyntaxError?'Invalid bank file.':saveMessage(error)}
+}
+$('bankFile').onchange=async e=>{
+  const file=e.target.files[0]
+  if(!file)return
+  try{importBankText(await file.text())}
+  catch(error){$('libInfo').textContent=saveMessage(error)}
   e.target.value=''
 }
 for(const [i,id] of ['a','b'].entries())$(id).onclick=()=>{if(tourPatch)stop();active=i;apply()}

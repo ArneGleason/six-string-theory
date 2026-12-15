@@ -1,6 +1,8 @@
 #pragma once
 #include "Voice.h"
 #include "Space.h"
+#include <new>
+#include <type_traits>
 
 namespace sst {
 struct Controls {
@@ -10,6 +12,12 @@ struct Controls {
 };
 
 struct Engine {
+    // Reconstruct in existing storage. A temporary Engine otherwise reserves
+    // about 39 KiB of stack even on blocks with no state restore (arm64).
+    void resetInPlace() {
+        static_assert(std::is_trivially_destructible_v<Engine>);
+        ::new (static_cast<void*>(this)) Engine{};
+    }
     double rate=48000, trim=1;
     Space* space=nullptr;
     Controls controls;
@@ -17,12 +25,13 @@ struct Engine {
     int cursor=0,part=-1, run=0, savedRoom=0;
     int64_t frame=0;
     double savedWet=0;
-    Sound custom{};
+    Sound custom{},scene{};
+    bool sceneBypass=false, sceneWhammy=true, sceneManual=false, sceneFirst=false;
     int customIndex=-1;
     bool whammy=true, bypassSide=false, manual=false;
     double memberRange=48;
     const Sound& selected() const {
-        if (part>=0) return cues[part].sound;
+        if (part>=0) return scene;
         return controls.sound==customIndex?custom:sounds[controls.sound];
     }
     int serial=0, dropped=0, lastCount=0;
@@ -72,6 +81,27 @@ struct Engine {
         }
     }
 
+    void patchChanging(const Patch& next) {
+        if (selected().patch.gather!=next.gather) {
+            size=wait=lastCount=0;
+            lead=-1;
+            for (auto& event:pending) event={};
+        }
+        if (next.damping==2)
+            for (auto& event:pending) if (!event.fret) event={};
+        for (auto& a:voices) if (a.live()) {
+            if (next.damping==2 && !a.fret) a.off();
+            a.updateTiming(next,rate);
+        }
+        if (selected().patch.body!=next.body) plate={};
+    }
+    void setSpace(int room,double amount) {
+        if (!space) return;
+        bool silent=true;
+        for (auto& a:voices) if (a.live()) silent=false;
+        for (auto& b:plate.banks) if (b.live) silent=false;
+        space->set(room,amount,silent);
+    }
     void silence() {
         for (auto& a:voices) a={};
         for (auto& e:pending) e={};
@@ -111,7 +141,7 @@ struct Engine {
     }
     // Compiled score timestamps are converted once per boundary. UI timers
     // only observe transport, so painting cannot delay the next attack.
-    int schedule(int frames) {
+    int schedule(int frames,bool cueOnly=false) {
         if (!track) return frames;
         int64_t end=std::llround(track->duration*rate);
         if (frame>=end) {
@@ -133,12 +163,16 @@ struct Engine {
                     elapsed=0;
                 }
                 auto& cueData=cues[event.part];
-                if (selected().patch.body!=cueData.sound.patch.body) plate={};
+                patchChanging(cueData.sound.patch);
                 part=event.part;
+                scene=cueData.sound;
+                sceneWhammy=true;
+                sceneManual=sceneFirst=sceneBypass=false;
                 trim=cueData.trim;
-                if (space) space->set(cueData.room,cueData.wet);
+                setSpace(cueData.room,cueData.wet);
                 initialized=false;
                 up=true;
+                if (cueOnly) return frames; // Leave simultaneous attacks for render().
             } else if (!event.velocity) off(event.key,event.id);
             else {
                 on({event.key,event.id,event.velocity,event.pin});
@@ -157,7 +191,6 @@ struct Engine {
                 firstKey=false;
                 whammy=true;
                 bypassSide=false;
-                memberRange=48;
             }
             elapsed=0;
             up=true;
@@ -187,7 +220,7 @@ struct Engine {
             double extent=m.key==&Patch::volume?std::min(value,50.):(m.high-m.low)*.5;
             value=std::clamp(value+extent*m.depth*.01*wave,m.low,m.high);
         }
-        if (bypassSide && part<0) p.sideModes=0;
+        if (part>=0?sceneBypass:bypassSide) p.sideModes=0;
         return p;
     }
     void on(Note n) {
@@ -197,7 +230,7 @@ struct Engine {
             wait=int(std::round(selected().patch.gather*rate*.001));
             gap=patch(0).gap;
             if (n.channel<100000 && n.pin>=0) wait=0;
-            if (firstKey && wait && n.channel<100000) {
+            if ((part>=0?sceneFirst:firstKey) && wait && n.channel<100000) {
                 int remaining=wait;
                 wait=0;
                 group[size++]=n;
@@ -237,7 +270,7 @@ struct Engine {
                 ++rank;
                 int fret=n.key-mapper.open[i];
                 pending[i]={n,fret,delay};
-                if (!delay) voices[i].strike(n,fret,patch(i),controls.economy,rate,++serial);
+                if (!delay) voices[i].strike(n,fret,patch(i),selected(),controls.economy,rate,++serial);
             }
         }
         dropped+=size-rank;
@@ -315,7 +348,7 @@ struct Engine {
             for (int i=0;i<6;++i) {
                 auto& e=pending[i];
                 if (e.wait && !(e.wait-=frames))
-                    voices[i].strike(e.note,e.fret,patch(i),controls.economy,rate,++serial);
+                    voices[i].strike(e.note,e.fret,patch(i),selected(),controls.economy,rate,++serial);
             }
         }
     }
@@ -328,7 +361,7 @@ struct Engine {
         vibratoDepth+=(wheel*p.vibDepth*.01-vibratoDepth)*glide;
         double vibrato=vibratoDepth*std::sin(2*pi*phase);
         double dl[6],dr[6];
-        double bar=whammy?wheels[0]*(wheels[0]<0?p.bendDown:p.bendUp):0;
+        double bar=(part>=0?sceneWhammy:whammy)?wheels[0]*(wheels[0]<0?p.bendDown:p.bendUp):0;
         constexpr double spread[]={-.055,-.030,-.010,.015,.035,.055};
         for (int j=0;j<count;++j) {
             int i=active[j];
@@ -345,7 +378,7 @@ struct Engine {
                     if (m.pattern) local.*m.key=values.*m.key;
                 }
             }
-            a.prepare(i,local,rate,frames,std::clamp(shift,-48.,48.),controls.touch || manual);
+            a.prepare(i,local,rate,frames,std::clamp(shift,-48.,48.),controls.touch || (part>=0?sceneManual:manual));
             double mid=previousPan*.01;
             double pan=mid+(i*.4-1)*previousWidth*.01*(1-std::abs(mid));
             double left=std::sqrt(std::max(0.,1-pan)), right=std::sqrt(std::max(0.,1+pan));
@@ -357,6 +390,7 @@ struct Engine {
         double wet=plate.count?p.bodyMix*.01:0, dry=std::sqrt(1-wet);
         double bl=std::sqrt(wet*(1-p.pan*.01)),br=std::sqrt(wet*(1+p.pan*.01));
         double step=(p.volume*.01-gain)*(1-std::exp(-frames/(.01*rate)))/frames;
+        bool roomActive=space && space->room;
         for (int n=0;n<frames;++n) {
             double x=0,y=0;
             for (int j=0;j<count;++j) {
@@ -372,7 +406,11 @@ struct Engine {
                 double body=plate.tick();
                 x=x*dry+body*bl; y=y*dry+body*br;
             }
-            if (space && space->room) space->tick(x,y,signal);
+            if (roomActive) {
+                space->tick(x,y,signal);
+                // The browser starts the new room on the next render slice.
+                roomActive=space->tail!=0;
+            }
             gain+=step;
             l[n]=float(.94*std::tanh(1.2*x)*gain);
             r[n]=float(.94*std::tanh(1.2*y)*gain);
