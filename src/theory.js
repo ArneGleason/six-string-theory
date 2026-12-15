@@ -237,12 +237,16 @@
     const done=seconds>=duration
     $('lessonPlay').textContent=playing?'Ⅱ':done?'↻':'▶'
     $('lessonPlay').setAttribute('aria-label',(playing?'Pause':done?'Replay':'Play')+' guide')
-    $('lessonSound').textContent=!ctx?'Visual only':!sound?'Sound off':+$('volume').value?'Sound on':'Output 0'
-    $('lessonSound').disabled=!ctx||!+$('volume').value
-    $('lessonSound').setAttribute('aria-pressed',!!ctx&&volume()>0)
+    const audio=ctx||backend.lesson
+    $('lessonSound').textContent=!audio?'Visual only':!sound?'Sound off':+$('volume').value?'Sound on':'Output 0'
+    $('lessonSound').disabled=!audio||!+$('volume').value
+    $('lessonSound').setAttribute('aria-pressed',!!audio&&volume()>0)
   }
   function stop(){
-    cancelAnimationFrame(frame)
+    if(backend.lesson){
+      clearTimeout(frame)
+      if(playing)backend.lesson(null)
+    }else cancelAnimationFrame(frame)
     if(source){
       const t=ctx.currentTime
       gain.gain.cancelScheduledValues(t)
@@ -255,7 +259,7 @@
     seconds=Math.min(duration,Math.max(0,now()-started))
     update()
     if(seconds>=duration){stop();controls()}
-    else frame=requestAnimationFrame(tick)
+    else frame=backend.lesson?setTimeout(tick,33):requestAnimationFrame(tick)
   }
   function seek(time,play){
     stop()
@@ -272,6 +276,7 @@
       source.connect(gain).connect(ctx.destination)
       source.start(0,seconds)
     }
+    if(backend.lesson&&sound)backend.lesson(chapter,seconds)
     started=now()-seconds
     tick()
   }
@@ -316,7 +321,7 @@
     b.prepend(n)
   })
   $('help').onclick=()=>{
-    if(window.AudioContext){
+    if(!backend.lesson&&window.AudioContext){
       ctx??=new AudioContext({latencyHint:'interactive'})
       ctx.resume()
     }
@@ -336,6 +341,7 @@
   timeline.oninput=()=>seek(+timeline.value,playing)
   $('lessonSound').onclick=()=>{
     sound=!sound
+    if(backend.lesson&&playing)backend.lesson(sound?chapter:null,seconds)
     if(source)gain.gain.setTargetAtTime(volume(),now(),.008)
     controls()
   }

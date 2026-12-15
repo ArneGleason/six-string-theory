@@ -1,0 +1,25 @@
+sound,quality,rate,frames,mean_us,p99_us,max_us,mean_percent,overruns
+Originals / Wire Bloom,Full,48000,64,17.5407,26.292,47.542,1.31555,0
+Originals / Wire Bloom,Full,48000,128,26.4483,33.5,48.416,0.99181,0
+Originals / Wire Bloom,Full,48000,256,52.7743,67.417,85.125,0.989519,0
+Originals / Wire Bloom,Full,48000,512,104.167,124.417,148.334,0.976564,0
+Originals / Wire Bloom,Economy,48000,64,9.1384,11.709,33.042,0.68538,0
+Originals / Wire Bloom,Economy,48000,128,15.1399,19.458,37.333,0.567746,0
+Originals / Wire Bloom,Economy,48000,256,29.2734,38.541,53.458,0.548876,0
+Originals / Wire Bloom,Economy,48000,512,58.6999,72.542,102.75,0.550311,0
+Workshop / Six Bridges,Full,48000,64,26.4621,46.791,161.583,1.98466,0
+Workshop / Six Bridges,Full,48000,128,51.1424,77.334,859.833,1.91784,0
+Workshop / Six Bridges,Full,48000,256,93.1133,111.875,125.542,1.74587,0
+Workshop / Six Bridges,Full,48000,512,185.33,207.625,227.958,1.73747,0
+Workshop / Six Bridges,Economy,48000,64,19.9494,26.667,80.667,1.4962,0
+Workshop / Six Bridges,Economy,48000,128,37.2784,47.791,104.292,1.39794,0
+Workshop / Six Bridges,Economy,48000,256,72.8986,89.125,162.041,1.36685,0
+Workshop / Six Bridges,Economy,48000,512,144.289,162.834,182.417,1.35271,0
+In motion / Everything Moves,Full,48000,64,21.9922,29.875,51.709,1.64942,0
+In motion / Everything Moves,Full,48000,128,37.791,49.916,98.167,1.41716,0
+In motion / Everything Moves,Full,48000,256,74.2221,91.209,107.292,1.39166,0
+In motion / Everything Moves,Full,48000,512,147.185,170.875,190.625,1.37986,0
+In motion / Everything Moves,Economy,48000,64,15.6008,22.958,34.75,1.17006,0
+In motion / Everything Moves,Economy,48000,128,27.1069,35.208,122,1.01651,0
+In motion / Everything Moves,Economy,48000,256,53.3939,67.542,77.541,1.00114,0
+In motion / Everything Moves,Economy,48000,512,105.962,124.042,137.875,0.993393,0

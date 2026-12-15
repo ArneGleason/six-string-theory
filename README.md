@@ -93,7 +93,7 @@ Choose **MIDI** for a conventional keyboard or **MPE** for lower-zone per-note p
 
 ## Browser edition · 0163
 
-The current release runs in the browser. Native VST3 builds are planned. [Release notes](CHANGELOG.md) · [Full listening guide](docs/listening-guide.md)
+The browser edition runs from the checkout. A [macOS VST3 review build](docs/vst3.md) is also available from source. See [performance and audio comparisons](docs/vst3-performance.md). [Release notes](CHANGELOG.md) · [Full listening guide](docs/listening-guide.md)
 
 <details>
 <summary><strong>Build a portable copy, run tests and explore the source</strong></summary>

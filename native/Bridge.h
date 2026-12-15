@@ -1,0 +1,182 @@
+#pragma once
+#include <juce_audio_processors_headless/juce_audio_processors_headless.h>
+#include "Engine.h"
+
+namespace sst {
+struct Command {
+    enum Kind { guide, start, on, off, stop, bend, vibrato, cue, reset, close } kind=stop;
+    int index=0,section=-1,run=0;
+    unsigned generation=0;
+    Note note;
+    double value=0;
+    void apply(Engine& e) const {
+        switch (kind) {
+        case guide: e.startGuide(index,value); break;
+        case start: e.startTrack(index,section,run); break;
+        case on: e.on(note); break;
+        case off: e.off(note.key,note.channel); break;
+        case stop: e.stopTrack(); e.silence(); break;
+        case bend: e.wheels[0]=value; e.editorPitch=true; break;
+        case vibrato: e.wheel=value; e.editorMod=true; break;
+        case cue: e.cue=index; break;
+        case reset: e.midi(0xb0,121,0); break;
+        case close:
+            e.stopTrack();
+            if (e.editorPitch) e.wheels[0]=0;
+            if (e.editorMod) e.wheel=0;
+            e.editorPitch=e.editorMod=false;
+            e.manual=false;
+            for (auto& a:e.voices) if (a.note.channel>16) a.off();
+            for (auto& event:e.pending) if (event.note.channel>16) event={};
+            for (int i=e.size-1;i>=0;--i)
+                if (e.group[i].channel>16) e.off(e.group[i].key,e.group[i].channel);
+            break;
+        }
+    }
+};
+
+struct Edit {
+    int index=-1;
+    unsigned generation=0;
+    Sound sound{};
+    bool whammy=true, bypass=false, manual=false, firstKey=false;
+    double range=48,amount=0;
+    int room=0;
+    void apply(Engine& e) const {
+        if (e.selected().patch.body!=sound.patch.body) e.plate={};
+        if (e.space) e.space->set(room,amount);
+        e.trim=1;
+        e.custom=sound;
+        e.customIndex=index;
+        e.whammy=whammy;
+        e.bypassSide=bypass;
+        e.memberRange=range;
+        e.manual=manual;
+        e.firstKey=firstKey;
+        e.smoothed.source=sound.patch.source;
+        e.smoothed.path=sound.patch.path;
+        e.smoothed.body=sound.patch.body;
+        e.smoothed.damper=sound.patch.damper;
+        e.smoothed.damping=sound.patch.damping;
+        e.smoothed.octave=sound.patch.octave;
+        e.smoothed.upperBeats=sound.patch.upperBeats;
+        e.smoothed.bendDown=sound.patch.bendDown;
+        e.smoothed.bendUp=sound.patch.bendUp;
+        e.smoothed.bendSpread=sound.patch.bendSpread;
+        e.smoothed.vibDepth=sound.patch.vibDepth;
+        e.smoothed.vibRate=sound.patch.vibRate;
+        e.spreadMods=false;
+        for (auto& mod:sound.mods) if (mod.pattern) e.spreadMods=true;
+    }
+};
+
+inline double bounded(juce::var v,double low,double high) {
+    double x=double(v);
+    return std::isfinite(x)?std::clamp(x,low,high):low;
+}
+inline Edit editCommand(int index,const juce::var& patch,const juce::var& space) {
+    Edit c;
+    c.index=index;
+    auto room=space["room"].toString();
+    c.room=room=="Booth"?1:room=="Studio"?2:room=="Small Hall"?3:room=="Large Hall"?4:0;
+    c.amount=bounded(space["amount"],0,100)*.01;
+    c.whammy=patch.getProperty("whammy",true);
+    c.bypass=patch["bypassSide"];
+    c.firstKey=patch["timing"]=="First key";
+    c.manual=patch["touching"];
+    c.range=bounded(patch.getProperty("memberRange",48),1,48);
+    int count=0;
+    for (auto& f:fields) {
+        auto value=patch[f.name];
+        double& dest=c.sound.patch.*f.key;
+        if (f.choices[0]) {
+            for (int k=0;f.choices[k];++k) if (value.toString()==f.choices[k]) dest=k;
+        } else dest=bounded(value,f.low,f.high);
+        auto m=patch["mods"][f.name];
+        if (!bool(m["enabled"]) || double(m["amount"])<=0) continue;
+        auto mode=m["mode"].toString();
+        c.sound.mods[count++]={f.key,f.low,f.high,bounded(m["amount"],0,100),bounded(m["speed"],.02,10),
+                                mode=="Straight"?1:mode=="Invert"?2:mode=="Mix"?3:0};
+    }
+    return c;
+}
+
+// Producers (editor and host state restoration) serialize off the render
+// thread. The consumer never locks, allocates or waits for an editor.
+struct Bridge {
+    juce::CriticalSection writers;
+    juce::String saved;
+    // Coalesce patch drags while a host has suspended rendering. The producer
+    // and consumer each own one buffer. Only the middle buffer changes hands.
+    static_assert(std::atomic<int>::is_always_lock_free);
+    static constexpr int dirty=4;
+    Edit edits[3];
+    int writeIndex=0, readIndex=1;
+    std::atomic<int> middle{2};
+    unsigned generation=0, applied=0;
+    bool pending=false;
+    Command commands[128];
+    juce::AbstractFifo fifo{128};
+    std::atomic<bool> overflow{false};
+    std::atomic<int> revision{0};
+    enum Slot { free, requested, ready };
+    std::atomic<int> slot{free};
+    Engine frame;
+    void post(const Edit& c,bool restore=false) {
+        juce::ScopedLock lock(writers);
+        if (restore) ++generation;
+        edits[writeIndex]=c;
+        edits[writeIndex].generation=generation;
+        writeIndex=middle.exchange(writeIndex|dirty,std::memory_order_acq_rel)&3;
+    }
+    void post(const Command& c) {
+        juce::ScopedLock lock(writers);
+        auto w=fifo.write(1);
+        if (w.blockSize1) {
+            commands[w.startIndex1]=c;
+            commands[w.startIndex1].generation=generation;
+        }
+        else overflow=true;
+    }
+    void consume(Engine& engine) {
+        auto read=fifo.read(fifo.getNumReady());
+        if (middle.load(std::memory_order_acquire)&dirty) {
+            readIndex=middle.exchange(readIndex,std::memory_order_acq_rel)&3;
+            pending=true;
+        }
+        auto& edit=edits[readIndex];
+        if (edit.generation!=applied) {
+            applied=edit.generation;
+            engine.stopTrack();
+            auto rate=engine.rate;
+            auto controls=engine.controls;
+            auto space=engine.space;
+            engine={};
+            engine.rate=rate;
+            engine.controls=controls;
+            engine.space=space;
+            if (space) { space->set(edit.room,edit.amount); space->reset(); }
+        }
+        if (edit.index==engine.controls.sound &&
+            (pending || engine.customIndex!=edit.index)) {
+            edit.apply(engine);
+            edit.manual=false;
+            pending=false;
+        }
+        read.forEach([&](int i){
+            if (commands[i].generation==applied) commands[i].apply(engine);
+        });
+        if (overflow.exchange(false)) {
+            engine.stopTrack();
+            engine.silence();
+            engine.wheels[0]=engine.wheel=0;
+            engine.manual=false;
+        }
+    }
+    void publish(const Engine& engine) {
+        if (slot.load(std::memory_order_acquire)!=requested) return;
+        frame=engine;
+        slot.store(ready,std::memory_order_release);
+    }
+};
+}

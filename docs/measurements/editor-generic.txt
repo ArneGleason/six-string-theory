@@ -1,0 +1,6 @@
+Closed CPU % 0.557256 footprint MiB 9.65675 changes 0
+Open idle CPU % 4.32344 footprint MiB 40.1259 changes 0
+Open moving CPU % 7.57446 footprint MiB 230.985 changes 148
+Open moving again CPU % 7.70132 footprint MiB 214.985 changes 148
+Open settled CPU % 4.50842 footprint MiB 41.2978 changes 0
+Closed again CPU % 1.17399 footprint MiB 37.704 changes 0

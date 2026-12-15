@@ -50,7 +50,7 @@ function showStroke(next,cue){
     button.setAttribute('aria-pressed',direction===cue)
   }
 }
-const backend=browserBackend(snapshot=>{
+const backend=(window.pluginBackend??browserBackend)(snapshot=>{
   if(snapshot.error){if(tourPatch)stop();$('status').textContent=snapshot.error;return}
   if(playing&&snapshot.run!==run)return
   if(tourPatch&&snapshot.finishedTour){stop();return}
@@ -859,11 +859,19 @@ $('reset').onclick=()=>{
 // requesting more updates from the audio thread. Bake the soft halos once.
 function dialLight(face,tint){
   const screen=document.createElement('canvas')
-  screen.width=screen.height=120
+  const pixels=window.pluginBackend?200:120
+  screen.width=screen.height=pixels
   screen.setAttribute('aria-hidden','true')
+  if(window.pluginBackend){
+    // Keep the radial dial face and rim out of the frequently repainted layer.
+    const backdrop=document.createElement('span')
+    backdrop.className='dialBackdrop'
+    face.append(backdrop)
+  }
   face.append(screen)
   const g=screen.getContext('2d')
-  g.setTransform(1.2,0,0,1.2,60,60)
+  g.setTransform(pixels/100,0,0,pixels/100,pixels/2,pixels/2)
+  if(window.pluginBackend){g.beginPath();g.arc(0,0,50,0,2*Math.PI);g.clip()}
   g.lineCap=g.lineJoin='round'
   g.globalCompositeOperation='lighter'
   const halo=document.createElement('canvas')
@@ -880,8 +888,15 @@ function dialLight(face,tint){
   }
   function stroke(alpha,width=2){
     g.strokeStyle=tint
-    g.globalAlpha=.17*alpha;g.lineWidth=width*3;g.stroke()
+    const phosphor=!!window.pluginBackend
+    if(phosphor)alpha=Math.min(1,.1+Math.sqrt(alpha)*.93)
+    g.globalAlpha=(phosphor?.12:.17)*alpha;g.lineWidth=width*3;g.stroke()
     g.globalAlpha=alpha;g.lineWidth=width;g.stroke()
+    // A fine hot core keeps the small traces distinct at Retina scale.
+    if(phosphor){
+      g.strokeStyle='#fff'
+      g.globalAlpha=.38*alpha*alpha;g.lineWidth=width*.4;g.stroke()
+    }
   }
   function clear(){g.clearRect(-50,-50,100,100)}
   return {g,glow,stroke,clear}
@@ -1181,7 +1196,7 @@ function drawDialLights(time){
   }
   const t=lightPhase
   const force=lights.force,pos=lights.position
-  force.clear();pos.clear()
+  force.clear()
   // One filament and one contact per physical string. Bass is at the bottom.
   for(let i=0;i<6;i++){
     const a=quiet?null:voices[i],hit=a?Math.tanh(a.force)*Math.exp(-6*a.age):0
@@ -1202,6 +1217,13 @@ function drawDialLights(time){
       g.lineTo(dx*r*.9+dy*12,dy*r*.9-dx*12)
       force.stroke(hit*.84,1.5)
     }
+  }
+  force.glow(0,0,21+p.force*.11+impact*12,.2+.34*p.force/120+.38*impact)
+  force.glow(0,0,6+impact*7,.75)
+  pos.clear()
+  // Finish one backing store before issuing commands to the next.
+  for(let i=0;i<6;i++){
+    const a=quiet?null:voices[i],hit=a?Math.tanh(a.force)*Math.exp(-6*a.age):0
     const y=9*(2.5-i),end=Math.sqrt(38*38-y*y)
     const x=end*(4*(a?.point??p.position/100)-1)
     const wave=a?Math.tanh(a.level*5):0
@@ -1211,8 +1233,6 @@ function drawDialLights(time){
     pos.glow(x,y,14+hit*8,.54+.4*wave)
     pos.glow(x,y,4.8,.88)
   }
-  force.glow(0,0,21+p.force*.11+impact*12,.2+.34*p.force/120+.38*impact)
-  force.glow(0,0,6+impact*7,.75)
   // Decaying wavefronts. The envelope, including damping, comes from the model.
   const ring=lights.ring
   ring.clear()
@@ -1252,7 +1272,7 @@ function drawDialLights(time){
   side.glow(0,0,44,.07+.2*depth+.44*shine)
 }
 function animate(time){
-  requestAnimationFrame(animate)
+  if(!window.pluginBackend)requestAnimationFrame(animate)
   if($('theory').open||$('library').open||$('saveDialog').open)return
   if(time-lastDraw<(economy?1000/24:1000/60)-1)return
   lastDraw=time
@@ -1369,4 +1389,5 @@ try{
     $('toggleTry').setAttribute('aria-expanded',!saved.hideTry)
   }
 }catch{}
-updateSpace();suggestions();transport();details(restored);preview();requestAnimationFrame(animate)
+updateSpace();suggestions();transport();details(restored);preview()
+if(!window.pluginBackend)requestAnimationFrame(animate)

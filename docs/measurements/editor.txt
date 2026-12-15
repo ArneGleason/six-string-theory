@@ -1,0 +1,36 @@
+1.51 begin Closed
+6.54 Closed CPU % 0.542299 footprint MiB 9.92238 changes 0
+  Helpers CPU % 0.00
+10.15 begin Open idle
+15.18 Open idle CPU % 4.4382 footprint MiB 57.6574 changes 0
+  GPU CPU % 0.20 RSS MiB 71.0
+  Networking CPU % 0.20 RSS MiB 13.0
+  WebContent CPU % 0.00 RSS MiB 63.7
+  Helpers CPU % 0.40
+16.68 begin Open moving
+21.70 Open moving CPU % 7.84699 footprint MiB 57.4542 changes 148
+  GPU CPU % 2.39 RSS MiB 71.1
+  Networking CPU % 0.00 RSS MiB 13.0
+  WebContent CPU % 3.19 RSS MiB 64.0
+  Helpers CPU % 5.57
+23.50 begin Playing Full
+28.52 Playing Full CPU % 8.47309 footprint MiB 57.548 changes 0
+  GPU CPU % 18.94 RSS MiB 92.4
+  Networking CPU % 0.00 RSS MiB 13.0
+  WebContent CPU % 6.38 RSS MiB 72.2
+  Helpers CPU % 25.31
+29.00 callback us mean 33.7758 p99 81.667 max 237.334
+30.80 begin Playing Economy
+35.82 Playing Economy CPU % 7.88117 footprint MiB 57.5011 changes 0
+  GPU CPU % 10.17 RSS MiB 92.4
+  Networking CPU % 0.00 RSS MiB 13.0
+  WebContent CPU % 5.18 RSS MiB 74.1
+  Helpers CPU % 15.35
+36.30 callback us mean 29.8245 p99 68.166 max 150.625
+37.96 begin Closed again
+43.02 Closed again CPU % 1.22676 footprint MiB 57.3136 changes 0
+Helper set changed during measurement
+
+Visible view, animation calls / dial updates during playback
+Full 178 / 178
+Economy 94 / 47

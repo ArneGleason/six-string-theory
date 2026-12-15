@@ -1,0 +1,111 @@
+bank,sound,mode,relative_error_db,peak_delta,level_delta_db
+Originals,Wire Bloom,Full,-140.57,7.451e-8,-0.000
+Originals,Wire Bloom,Economy,-141.38,8.941e-8,-0.000
+Originals,Rubber Core,Full,-138.27,7.451e-8,-0.000
+Originals,Rubber Core,Economy,-138.54,5.960e-8,-0.000
+Originals,Porcelain,Full,-132.39,1.788e-7,-0.000
+Originals,Porcelain,Economy,-134.60,1.192e-7,-0.000
+Originals,Long Grain,Full,-139.62,8.941e-8,0.000
+Originals,Long Grain,Economy,-140.02,8.941e-8,0.000
+Originals,Silver Arc,Full,-137.83,8.941e-8,-0.000
+Originals,Silver Arc,Economy,-138.87,5.960e-8,-0.000
+Originals,Copper Key,Full,-139.37,1.043e-7,-0.000
+Originals,Copper Key,Economy,-140.59,7.451e-8,-0.000
+Originals,Feather Tap,Full,-140.47,5.960e-8,-0.000
+Originals,Feather Tap,Economy,-141.09,5.960e-8,-0.000
+Originals,Harmonic Touch,Full,-141.55,5.960e-8,-0.000
+Originals,Harmonic Touch,Economy,-141.63,5.960e-8,-0.000
+Originals,Quick Swell,Full,-145.00,5.960e-8,-0.000
+Originals,Quick Swell,Economy,-145.06,5.960e-8,-0.000
+Originals,Moving Touch,Full,-141.37,6.706e-8,-0.000
+Originals,Moving Touch,Economy,-142.40,5.960e-8,-0.000
+Originals,Cedar Table,Full,-139.56,6.240e-8,-0.000
+Originals,Cedar Table,Economy,-139.61,5.960e-8,-0.000
+Originals,Poly Keys,Full,-134.87,7.637e-8,-0.000
+Originals,Poly Keys,Economy,-136.43,5.960e-8,-0.000
+Originals,Silver Sheet,Full,-136.71,5.960e-8,-0.000
+Originals,Silver Sheet,Economy,-138.02,5.960e-8,-0.000
+Traditional,Nylon Parlor,Full,-139.03,5.960e-8,-0.000
+Traditional,Nylon Parlor,Economy,-139.22,5.960e-8,-0.000
+Traditional,Steel String,Full,-136.71,7.451e-8,-0.000
+Traditional,Steel String,Economy,-137.48,5.960e-8,-0.000
+Traditional,Concert Harp,Full,-139.75,5.960e-8,-0.000
+Traditional,Concert Harp,Economy,-140.15,5.960e-8,-0.000
+Traditional,Hammered Dulcimer,Full,-131.88,1.788e-7,-0.000
+Traditional,Hammered Dulcimer,Economy,-134.75,1.192e-7,-0.000
+Traditional,Thumb Piano,Full,-135.57,8.941e-8,-0.000
+Traditional,Thumb Piano,Economy,-136.55,5.960e-8,-0.000
+Traditional,Pizzicato,Full,-138.37,8.941e-8,-0.000
+Traditional,Pizzicato,Economy,-138.51,8.941e-8,-0.000
+Bass & rhythm,Flatwound,Full,-140.51,5.960e-8,-0.000
+Bass & rhythm,Flatwound,Economy,-140.65,5.960e-8,-0.000
+Bass & rhythm,Pick Bass,Full,-135.44,1.043e-7,-0.000
+Bass & rhythm,Pick Bass,Economy,-136.05,8.941e-8,-0.000
+Bass & rhythm,Dry Pulse,Full,-138.54,5.960e-8,0.000
+Bass & rhythm,Dry Pulse,Economy,-138.87,5.960e-8,0.000
+Bass & rhythm,Clipped Funk,Full,-131.67,1.192e-7,-0.000
+Bass & rhythm,Clipped Funk,Economy,-133.30,1.043e-7,-0.000
+Bass & rhythm,Woodblock,Full,-133.01,1.490e-7,-0.000
+Bass & rhythm,Woodblock,Economy,-134.47,8.941e-8,-0.000
+Bass & rhythm,Octave Engine,Full,-137.09,1.863e-7,-0.000
+Bass & rhythm,Octave Engine,Economy,-140.23,1.416e-7,0.000
+Long tones,Slow Bow,Full,-139.13,2.980e-8,-0.000
+Long tones,Slow Bow,Economy,-139.20,3.725e-8,-0.000
+Long tones,String Choir,Full,-85.22,0.00006856,-0.000
+Long tones,String Choir,Economy,-86.34,0.00006741,-0.000
+Long tones,Glass Organ,Full,-140.59,5.960e-8,-0.000
+Long tones,Glass Organ,Economy,-141.65,5.960e-8,-0.000
+Long tones,Singing Rail,Full,-140.28,5.960e-8,-0.000
+Long tones,Singing Rail,Economy,-143.49,5.960e-8,-0.000
+Long tones,Evening Bells,Full,-136.87,8.009e-8,-0.000
+Long tones,Evening Bells,Economy,-138.94,8.941e-8,-0.000
+In motion,Touch Carousel,Full,-132.90,8.941e-8,-0.000
+In motion,Touch Carousel,Economy,-132.99,8.941e-8,-0.000
+In motion,Pendulum,Full,-140.27,8.941e-8,-0.000
+In motion,Pendulum,Economy,-140.56,5.960e-8,-0.000
+In motion,Tide Pool,Full,-61.40,0.0003697,-0.001
+In motion,Tide Pool,Economy,-61.40,0.0003712,-0.001
+In motion,Harmonic Ladder,Full,-142.42,5.960e-8,0.000
+In motion,Harmonic Ladder,Economy,-142.75,5.960e-8,0.000
+In motion,Loose Clock,Full,-137.96,5.960e-8,-0.000
+In motion,Loose Clock,Economy,-138.49,5.960e-8,-0.000
+In motion,Everything Moves,Full,-62.77,0.0003215,-0.003
+In motion,Everything Moves,Economy,-62.78,0.0003162,-0.003
+Strange objects,Tin Roof,Full,-137.20,7.451e-8,-0.000
+Strange objects,Tin Roof,Economy,-137.93,7.451e-8,-0.000
+Strange objects,Rubber Cathedral,Full,-137.37,9.686e-8,0.000
+Strange objects,Rubber Cathedral,Economy,-137.75,1.043e-7,0.000
+Strange objects,Broken Chimes,Full,-131.92,1.676e-7,-0.000
+Strange objects,Broken Chimes,Economy,-132.87,1.192e-7,-0.000
+Strange objects,Glass Insects,Full,-134.32,6.706e-8,-0.000
+Strange objects,Glass Insects,Economy,-135.62,5.960e-8,-0.000
+Strange objects,Bent Antenna,Full,-60.91,0.002682,0.000
+Strange objects,Bent Antenna,Economy,-60.83,0.002651,0.000
+Workshop,Bare Wire,Full,-140.22,7.451e-8,-0.000
+Workshop,Bare Wire,Economy,-140.73,7.451e-8,-0.000
+Workshop,Side Pairs,Full,-140.65,5.960e-8,-0.000
+Workshop,Side Pairs,Economy,-140.98,5.960e-8,-0.000
+Workshop,Third Node,Full,-139.77,7.451e-8,-0.000
+Workshop,Third Node,Economy,-140.63,5.960e-8,-0.000
+Workshop,One Bridge,Full,-140.27,5.960e-8,-0.000
+Workshop,One Bridge,Economy,-140.79,5.960e-8,-0.000
+Workshop,Six Bridges,Full,-141.10,5.960e-8,-0.000
+Workshop,Six Bridges,Economy,-141.56,5.960e-8,-0.000
+Workshop,Across the Neck,Full,-83.31,0.00002676,-0.000
+Workshop,Across the Neck,Economy,-83.30,0.00002560,-0.000
+Side modes,Wire · Original,Full,-139.96,7.451e-8,-0.000
+Side modes,Wire · Original,Economy,-140.50,7.451e-8,-0.000
+Side modes,Wire · Smooth,Full,-139.93,7.451e-8,-0.000
+Side modes,Wire · Smooth,Economy,-140.51,8.941e-8,-0.000
+Side modes,Wire · Slow,Full,-139.94,7.451e-8,-0.000
+Side modes,Wire · Slow,Economy,-140.59,8.941e-8,-0.000
+Side modes,Close Unison,Full,-134.75,1.788e-7,-0.000
+Side modes,Close Unison,Economy,-136.84,1.192e-7,-0.000
+Side modes,Wide Brush,Full,-136.78,8.941e-8,-0.000
+Side modes,Wide Brush,Economy,-137.98,7.451e-8,-0.000
+Side modes,Glass Tide,Full,-134.95,1.565e-7,-0.000
+Side modes,Glass Tide,Economy,-136.54,1.416e-7,-0.000
+Side modes,Spinning Wire,Full,-139.94,8.941e-8,-0.000
+Side modes,Spinning Wire,Economy,-140.53,8.941e-8,-0.000
+Side modes,Six Currents,Full,-139.32,7.451e-8,-0.000
+Side modes,Six Currents,Economy,-140.08,8.941e-8,-0.000
