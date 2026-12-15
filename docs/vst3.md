@@ -1,21 +1,27 @@
-# Six String Theory · VST3 review build
+# Six String Theory · Mac release candidate
+
+<img src="../docs/images/VST_Compatible_Logo_Steinberg.png" alt="VST Compatible" width="120">
+
+VST is a registered trademark of Steinberg Media Technologies GmbH. This software is based in part on the work of the Independent JPEG Group.
 
 This is a stereo instrument with MIDI input. The tested build is arm64 for this Mac. The browser edition remains independently playable. See the [feature audit](#browser-to-vst-audit) and [current parity results](vst3-parity.md) before comparing versions.
 
 ## Build locally
 
-This checkout uses the existing local JUCE 8.0.12 source tree and its VST3 support, CMake 4.3.2, Apple Clang 21 from Command Line Tools and Node 25.8.1. Run from the project root. No package manager, fetch step or network connection is needed.
+RC1 used [JUCE 8.0.12 plus four commits](https://github.com/juce-framework/JUCE/tree/501c07674e1ad693085a7e7c398f205c2677f5da) at `501c07674e1ad693085a7e7c398f205c2677f5da`, CMake 4.3.2, Apple Clang 21 from Command Line Tools and Node 25.8.1. Use an existing local JUCE checkout at that revision. JUCE is a separate build dependency and is omitted from the project source ZIP. Run from the project root in a fresh build directory outside host scan paths.
 
 ```sh
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DJUCE_PATH="$HOME/code/JUCE"
-cmake --build build --parallel 8
-ctest --test-dir build --output-on-failure
+cmake -S . -B build-rc1 -DCMAKE_BUILD_TYPE=Release -DJUCE_PATH="$HOME/code/JUCE" \
+  -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0 \
+  -DBUILD_TESTING=ON -DSST_UI_PROBE=ON
+cmake --build build-rc1 --parallel 2
+ctest --test-dir build-rc1 --output-on-failure
 node --test "test/*.mjs"
-bundle="$PWD/build/SixStringTheory_artefacts/Release/VST3/Six String Theory.vst3"
+bundle="$PWD/build-rc1/SixStringTheory_artefacts/Release/VST3/Six String Theory.vst3"
 codesign --verify --deep --strict "$bundle"
 ```
 
-The VST3 build signs the finished bundle locally after generating its module metadata. This signature is ad hoc. No Developer ID signing, notarization, installer or distribution was attempted. Keep the bundle intact. The build never copies it to a system or user plug-in directory. The source [license](../LICENSE) and [notice](../NOTICE) still apply. Review the terms in the local JUCE checkout before distribution.
+The VST3 build signs the finished bundle locally after generating its module metadata. This signature is ad hoc. No Developer ID signing, notarization, installer or distribution was attempted. Keep the bundle intact. The build never copies it to a system or user plug-in directory. See the [license scope](../LICENSE-SCOPE.md) and [required notices](../NOTICE). Review the terms in the local JUCE checkout before distribution.
 
 For a plug-in-only build use `--target SixStringTheory_VST3` on the build command. Omit JUCE_PATH for an existing JUCE CMake package. Use a fresh build directory when switching toolchains. CMake regenerates the patch and score tables and embedded page from the checked-in browser source. Node is only a build and test tool.
 

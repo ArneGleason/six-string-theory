@@ -1,13 +1,14 @@
 <h1 align="center">Six String Theory</h1>
 
 <p align="center">
-  <strong>A physically modeled string synthesizer you can play in a browser.</strong><br>
+  <strong>A physically modeled string synthesizer for the browser and Apple Silicon Macs.</strong><br>
   6 strings &nbsp;·&nbsp; 55 sounds &nbsp;·&nbsp; 8 banks &nbsp;·&nbsp; 9 loops &nbsp;·&nbsp; MIDI &amp; MPE
 </p>
 
 <p align="center">
   <a href="https://github.com/ArneGleason/six-string-theory/raw/refs/heads/main/docs/audio/switchback.mp3"><strong>▶ Hear Switchback</strong> (MP3, 2:30)</a>
-  &nbsp; · &nbsp; <a href="https://github.com/ArneGleason/six-string-theory/archive/refs/heads/main.zip">Download ZIP</a>
+  &nbsp; · &nbsp; <a href="https://github.com/ArneGleason/six-string-theory/archive/refs/heads/main.zip">Browser &amp; source ZIP</a>
+  &nbsp; · &nbsp; <a href="#mac-plug-in">Mac plug-in</a>
   &nbsp; · &nbsp; <a href="docs/listening-guide.md">Listening guide</a>
 </p>
 
@@ -17,7 +18,22 @@ Pluck a string twice. The second stroke meets a string that's already moving. To
   <img src="docs/images/string-choir.jpg" width="740" alt="String Choir playing a six-note chord. The fretboard shows each string and fret, with the string motion, partials and five sound controls below.">
 </p>
 
-## Play your first chord
+## Mac plug-in
+
+<img src="docs/images/VST_Compatible_Logo_Steinberg.png" alt="VST Compatible" width="120">
+
+Six String Theory **0.1.0 RC1** brings the fretboard, live string and knob visualizations, 55 sounds and Switchback tour to a native Apple Silicon VST® 3 instrument host. Start on **Wire Bloom**, press **Play**, then turn **Feed** up slowly and listen to the decay. Switch to **Economy** for fewer partials on new notes and less frequent visual updates.
+
+**Preview status.** Check [GitHub Releases](https://github.com/ArneGleason/six-string-theory/releases) for public builds. The browser ZIP and GitHub’s automatic source archives contain source code. A Mac build comes as a separate asset containing `Six String Theory.vst3`. See [License](#license) for the scope of the MIT grant and separate component terms.
+
+- **Compatibility.** arm64 only. The deployment target is macOS 13.0. Testing was on macOS 26.6.2 only. RC1 is ad hoc signed and unnotarized. macOS may block a downloaded copy. Leave security protections enabled.
+- **Setup.** Quit your hosts, put the entire bundle in `~/Library/Audio/Plug-Ins/VST3/`, then rescan and add it to an instrument track in a disposable project. Keep only one scanned copy. No separate samples, browser or Node installation is needed.
+- **Playing.** Route MIDI through your host. For independent pitch bends, enable MPE in the host and in **MPE / MIDI CTRL**. Match both ranges, normally ±48 semitones. Save the project to retain **My sounds** and export a JSON backup.
+- **Testing.** RC1 passed isolated host and editor tests. The earlier Bitwig Studio 6 smoke test used a previous build. RC1 still needs DAW testing for project recall, automation, bounce, file dialogs and simultaneous per-note pitch routing.
+
+[Build guide](docs/vst3.md) · [Pitch, performance and audio tests](docs/vst3-parity.md)
+
+## Play your first chord in the browser
 
 1. [Download the ZIP](https://github.com/ArneGleason/six-string-theory/archive/refs/heads/main.zip), extract it and open **SixStrings.html** in desktop Chrome. Keep the `src` folder beside it. No installation required.
 2. Press **▶** to hear *Across the Neck* strum the **Open voicings** loop. Choose **String Choir** under **Try with loop** to hear the same chords bloom into a slow chorus.
@@ -79,7 +95,7 @@ For a different kind of movement, click the bars beside **On** to switch to a si
 | **A / B** | Compare two sounds against the same loop. **A → B** copies the current sound so you can change one detail at a time. |
 | **Banks → My sounds** | Save your edits. Export a JSON backup before switching computers, browsers or addresses. Import merges it into the current bank. |
 
-### Connect a MIDI or MPE keyboard
+### Connect a MIDI or MPE keyboard in Chrome
 
 With Node.js 24 installed, run this command from the project folder.
 
@@ -93,7 +109,7 @@ Choose **MIDI** for a conventional keyboard or **MPE** for lower-zone per-note p
 
 ## Browser edition · 0163
 
-The browser edition runs from the checkout. A [macOS VST3 review build](docs/vst3.md) is also available from source. See [performance and audio comparisons](docs/vst3-performance.md). [Release notes](CHANGELOG.md) · [Full listening guide](docs/listening-guide.md)
+The browser edition runs from the checkout. [Browser release notes](CHANGELOG.md) · [Full listening guide](docs/listening-guide.md)
 
 <details>
 <summary><strong>Build a portable copy, run tests and explore the source</strong></summary>
@@ -105,7 +121,7 @@ node --test "test/*.mjs"
 node scripts/render.mjs
 ```
 
-The renderer bundles the editor, styles and audio engine into **dist/SixStrings.html**. Package it with **dist/LICENSE** and **dist/NOTICE**. The *One Pluck* study and its WAV comparison are separate outputs.
+The renderer bundles the editor, styles and audio engine into **dist/SixStrings.html**. Package it with **dist/LICENSE**, **dist/LICENSE-SCOPE.md** and **dist/NOTICE**. The *One Pluck* study and its WAV comparison are separate outputs.
 
 | Location | Contents |
 | --- | --- |
@@ -121,4 +137,8 @@ Run `node scripts/benchmark.mjs` to compare Full and Economy. Add `--verify` to 
 
 ## License
 
-Copyright © 2026 Arne Gleason. [PolyForm Noncommercial License 1.0.0](LICENSE) · [Required notices](NOTICE). Contact the repository owner for commercial permissions.
+Copyright © 2026 Arne Gleason. My original code and content in Six String Theory, including my work carried over from Guitar AG, are available under the [MIT License](LICENSE). This includes the editor, sounds, musical phrases and lessons. You can use them in commercial projects, modify them, share them and sell copies. Keep the MIT copyright and permission notice with copies or substantial portions.
+
+[License scope](LICENSE-SCOPE.md) · [Guitar AG notices](NOTICE) · [Steinberg artwork notice](docs/images/Steinberg-LICENSE.txt)
+
+[JUCE and other third-party components](https://github.com/juce-framework/JUCE/blob/501c07674e1ad693085a7e7c398f205c2677f5da/LICENSE.md) retain their own terms. See the Mac package’s component credits before redistributing the compiled plug-in. This software is based in part on the work of the Independent JPEG Group. VST is a registered trademark of Steinberg Media Technologies GmbH.

@@ -5,7 +5,7 @@ const root=new URL('../',import.meta.url)
 const read=file=>readFileSync(new URL(file,root),'utf8')
 const dist=new URL('dist/',root)
 mkdirSync(dist,{recursive:true})
-for(const filename of ['LICENSE','NOTICE'])copyFileSync(new URL(filename,root),new URL(filename,dist))
+for(const filename of ['LICENSE','LICENSE-SCOPE.md','NOTICE'])copyFileSync(new URL(filename,root),new URL(filename,dist))
 for(const name of ['SixStrings.html','study/OnePluck.html']){
   const source=new URL(name,root)
   const asset=file=>readFileSync(new URL(file,source),'utf8')
