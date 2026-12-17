@@ -1,6 +1,6 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include "Bridge.h"
-#if JUCE_MAC
+#if JUCE_MAC || JUCE_WINDOWS
 #include "Editor.h"
 #endif
 
@@ -54,7 +54,10 @@ public:
     void changeProgramName(int,const juce::String&) override {}
     bool hasEditor() const override { return true; }
     juce::AudioProcessorEditor* createEditor() override {
-       #if JUCE_MAC
+       #if JUCE_MAC || JUCE_WINDOWS
+       #if JUCE_WINDOWS
+        if (!sst::Editor::supported()) return new juce::GenericAudioProcessorEditor(*this);
+       #endif
         return new sst::Editor(*this,bridge);
        #else
         return new juce::GenericAudioProcessorEditor(*this);

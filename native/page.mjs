@@ -8,4 +8,9 @@ const html=read('SixStrings.html')
     if(file==='src/editor.js')source=source.replaceAll(/\b(localStorage|sessionStorage)\b/g,'vstStorage')
     return '<script>'+before+'\n'+source+'</script>'
   })
-writeFileSync(process.argv[2],'#pragma once\nstatic constexpr char page[]=R"SSTPAGE('+html+')SSTPAGE";\n')
+// MSVC limits the size of a string literal. Emit the same UTF-8 bytes
+// with a terminating zero on all platforms, including non-ASCII controls.
+const bytes=Buffer.from(html,'utf8')
+const lines=[]
+for(let i=0;i<bytes.length;i+=64)lines.push(bytes.subarray(i,i+64).join(',')+',')
+writeFileSync(process.argv[2],'#pragma once\nstatic constexpr unsigned char page[]={\n'+lines.join('\n')+'\n0};\n')

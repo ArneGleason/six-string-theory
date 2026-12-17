@@ -1,10 +1,10 @@
-# Six String Theory · Mac release candidate
+# Six String Theory · VST3 release candidate
 
 <img src="../docs/images/VST_Compatible_Logo_Steinberg.png" alt="VST Compatible" width="120">
 
 VST is a registered trademark of Steinberg Media Technologies GmbH. This software is based in part on the work of the Independent JPEG Group.
 
-This is a stereo instrument with MIDI input. The tested build is arm64 for this Mac. The browser edition remains independently playable. See the [feature audit](#browser-to-vst-audit) and [current parity results](vst3-parity.md) before comparing versions.
+This is a stereo instrument with MIDI input. For the PC build, skip to [Windows x64](#windows-x64). The following instructions cover Apple Silicon. The browser edition remains independently playable. See the [feature audit](#browser-to-vst-audit) and [current parity results](vst3-parity.md) before comparing versions.
 
 ## Build locally
 
@@ -45,14 +45,26 @@ For a plug-in-only build use `--target SixStringTheory_VST3` on the build comman
 | Transport | Native score scheduling for nine loops, 16 Switchback sections and 11 lesson chapters. Tested loop starts, section seeks, chapter starts and guide output. | Uses internal score tempo. No DAW sync or MIDI output. Starting an audition can silence held input. The native tour uses compiled scene patches. Global Output and Quality stay live. Temporary patch and Space edits apply to the active run and section and expire at the next section. A late edit may be discarded at a boundary. Global settings are separate. Guide visuals use the browser lesson renderer and wall clock. Seeking can re-trigger a held note. Host suspension or offline playback can desynchronize the illustration. |
 | MIDI and formats | Stereo float VST3, MIDI notes, pitch wheel, CCs and lower-zone bends. Full and Economy tested with irregular blocks at 44.1, 48 and 96 kHz in the model. | The JUCE host checks sustain, release, panic, sample-rate changes and irregular blocks. Bitwig testing to date is limited to the earlier smoke test and user-reported audible pitch motion. No external MPE hardware, standalone validator, Intel, Windows, other formats, multi-instance stress or low-power machine tested. Channel pressure and timbre are outside the browser's bend-based MPE support. |
 
-## Windows preparation
+## Windows x64
 
-The DSP and mapper use standard C++17. JUCE owns the format wrapper. Apple signing, WebKit resources and the Objective-C++ display probe are conditional. On Windows the current fallback is JUCE's generic parameter editor. Bringing the same page to Windows requires a compatible local WebView2 setup, JUCE backend selection and bridge, keyboard, state and rendering tests. No Windows dependencies were acquired. The Mac has Homebrew LLVM 23.1.3 clang-cl. An x64 Windows syntax check could not find the target C++ standard library or windows.h. No lld-link, MinGW-w64 cross compiler, WebView2 SDK or Windows runtime was found in the checked tool locations. This is insufficient for a Windows build.
+The PC build uses the same processor, plug-in class IDs, state format, MIDI mapping, factory bank and local editor page as Mac RC1. It embeds the page as UTF-8 bytes to avoid the MSVC string literal limit. JUCE serves it to the Microsoft Edge WebView2 Runtime. The loader is statically linked. The editor requests a writable profile under the user's application data folder, outside the host installation. If JUCE reports WebView2 unavailable, the host gets a generic parameter panel.
 
-With an existing MSVC C++ toolchain, JUCE checkout, Node and CMake, the intended x64 commands are as follows. They have not been run.
+Use Visual Studio 2022 with Desktop development with C++ and the Windows SDK, CMake, Node and the same JUCE checkout as above. The build used Node 24.14.0, CMake 4.3.2 and the Microsoft.Web.WebView2 1.0.3485.44 SDK. The SDK is for building. End users need the Evergreen runtime and the Microsoft Visual C++ v14 x64 redistributable.
 
 ```powershell
-cmake -S . -B build-win -A x64 -DJUCE_PATH=C:/path/to/JUCE
-cmake --build build-win --config Release --parallel
+$version = "1.0.3485.44"
+$deps = "$PWD/build-win/deps"
+New-Item -ItemType Directory -Force $deps
+Invoke-WebRequest "https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/$version/microsoft.web.webview2.$version.nupkg" -OutFile "$deps/WebView2.zip"
+Expand-Archive "$deps/WebView2.zip" "$deps/Microsoft.Web.WebView2.$version" -Force
+cmake -S . -B build-win -G "Visual Studio 17 2022" -A x64 -DJUCE_PATH=C:/code/JUCE "-DJUCE_WEBVIEW2_PACKAGE_LOCATION=$deps" -DBUILD_TESTING=ON -DSST_UI_PROBE=ON
+cmake --build build-win --config Release -- /m:1 /nr:false
 ctest --test-dir build-win -C Release --output-on-failure
+node --test "test/*.mjs"
+$bundle = "build-win/SixStringTheory_artefacts/Release/VST3/Six String Theory.vst3"
+& build-win/EditorProbe_artefacts/Release/EditorProbe.exe $bundle 30
 ```
+
+Adjust the JUCE path for your checkout. The optional editor probe silently renders MIDI for about 30 seconds. Select **Next sound** and check that the console reports the new patch. Press **Play** to see the fretboard respond. Keep the complete bundle, including `Contents/Resources/moduleinfo.json` and the `Contents/x86_64-win` directory. Distribute the project notices, third-party notices and WebView2 SDK license and notice files with it.
+
+Windows RC1 passed the five CTest checks and the browser tests. In the JUCE test host the WebView2 editor switched sounds, started a phrase and displayed live fingering using a temporary profile. Test in a new DAW project before relying on session recall, automation, offline rendering, native file pickers, scaling or MPE routing. The Windows binary is unsigned.

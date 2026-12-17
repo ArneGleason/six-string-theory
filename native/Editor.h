@@ -248,9 +248,24 @@ class Editor final : public AudioProcessorEditor, private Timer {
         last=JSON::toString(values,true);
     }
 public:
+    static Browser::Options options() {
+        Browser::Options o;
+       #if JUCE_WINDOWS
+        // Hosts are commonly installed in a read-only directory.
+        auto folder=File::getSpecialLocation(File::userApplicationDataDirectory)
+            .getChildFile("Six String Theory").getChildFile("WebView2");
+        return o.withBackend(Browser::Options::Backend::webview2)
+                .withWinWebView2Options(Browser::Options::WinWebView2{}
+                    .withUserDataFolder(folder).withStatusBarDisabled()
+                    .withBackgroundColour(Colour(0xff191d20)));
+       #else
+        return o;
+       #endif
+    }
+    static bool supported() { return Browser::areOptionsSupported(options()); }
     Editor(AudioProcessor& p,Bridge& b):AudioProcessorEditor(p),bridge(b) {
         revision=bridge.revision.load();
-        browser=std::make_unique<LocalBrowser>(Browser::Options{}
+        browser=std::make_unique<LocalBrowser>(options()
             .withNativeIntegrationEnabled()
             .withResourceProvider([](const String& path)->std::optional<Browser::Resource>{
                 if (path!="/") return {};
