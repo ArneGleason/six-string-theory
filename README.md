@@ -1,5 +1,15 @@
 <h1 align="center">Six String Theory</h1>
 
+<h3 align="center">
+  <a href="https://github.com/ArneGleason/six-string-theory/releases/download/v0.1.0-rc.1/Six-String-Theory-0.1.0-rc1-Windows-x64.zip">Download VST3 for Windows (x64)</a>
+  &nbsp; · &nbsp;
+  <a href="https://github.com/ArneGleason/six-string-theory/releases/download/v0.1.0-rc.1/Six-String-Theory-0.1.0-rc1-macOS-arm64.zip">Download VST3 for Mac (Apple silicon)</a>
+</h3>
+
+<p align="center">
+  Free preview 0.1.0 RC1 &nbsp;·&nbsp; <a href="#vst3-plug-in">Installation instructions</a>
+</p>
+
 <p align="center">
   <strong>A physically modeled string synthesizer for the browser, Windows x64 and Apple Silicon Macs.</strong><br>
   6 strings &nbsp;·&nbsp; 55 sounds &nbsp;·&nbsp; 8 banks &nbsp;·&nbsp; 9 loops &nbsp;·&nbsp; MIDI &amp; MPE
@@ -7,8 +17,7 @@
 
 <p align="center">
   <a href="https://github.com/ArneGleason/six-string-theory/raw/refs/heads/main/docs/audio/switchback.mp3"><strong>▶ Hear Switchback</strong> (MP3, 2:30)</a>
-  &nbsp; · &nbsp; <a href="https://github.com/ArneGleason/six-string-theory/archive/refs/heads/main.zip">Browser &amp; source ZIP</a>
-  &nbsp; · &nbsp; <a href="#vst3-plug-in">VST3 plug-in</a>
+  &nbsp; · &nbsp; <a href="#play-your-first-chord-in-the-browser">Browser version</a>
   &nbsp; · &nbsp; <a href="docs/listening-guide.md">Listening guide</a>
 </p>
 
