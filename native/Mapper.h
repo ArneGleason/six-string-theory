@@ -4,11 +4,14 @@
 #include <cmath>
 
 namespace sst {
-enum class Technique { pick, hammer, pull, tap };
+enum class Technique { pick, hammer, pull, tap, slide };
+enum class BendFill { none, gentle, wide };
 struct Note {
     int key = -1, channel = 0;
     double velocity = 0;
     int pin=-1;
+    BendFill fill=BendFill::none;
+    int harmonic=0; // Touch at 1/n of the speaking length, zero for a normal note.
     bool matches(int k, int ch) const { return key == k && channel == ch; }
 };
 using Grip = std::array<int, 6>;

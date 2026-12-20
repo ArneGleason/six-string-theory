@@ -1,5 +1,6 @@
 #include "Engine.h"
 #include <fstream>
+#include <string_view>
 
 // Drive the production engine directly so room changes can be compared
 // sample-for-sample without a GUI timer or audio device.
@@ -12,7 +13,11 @@ int main(int argc,char** argv) {
         e.rate=scenario==8?44100:48000;
         room.prepare(e.rate);
         e.space=&room;
-        e.configure({scenario==1?45:scenario==2?35:0,eco});
+        std::string_view name=scenario==1?"Six Bridges":scenario==2?"Everything Moves":"Wire Bloom";
+        int index=0;
+        while (index<sst::soundCount && sst::sounds[index].name!=name) ++index;
+        if (index==sst::soundCount) return 2;
+        e.configure({index,eco});
         if (scenario>=4) room.set(scenario==8?2:scenario-3,.65);
         for (int b=0;b<3000;++b) {
             if (scenario==8 && b==170) room.set(4,.48);

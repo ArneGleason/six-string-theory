@@ -18,7 +18,7 @@ const notes=[40,47,52,56,59,64].map(pitch=>({pitch,id:pitch,velocity:100/127,cha
 const names=['Wire Bloom','Six Bridges','Everything Moves','Re-pick + quality','Booth','Studio','Small Hall','Large Hall','Room transitions']
 console.log('case,initial_mode,relative_error_db,peak_error,energy_from_block_875')
 for(const [i,name] of names.entries()) for(const economy of [false,true]){
-  const patch=factory[i===1?45:i===2?35:0].patch
+  const patch=factory.find(s=>s.patch.name===names[i<3?i:0]).patch
   const synth=new Instrument(i===8?44100:48000,{...patch,economy,volume:75})
   const space=(room,amount)=>synth.message({type:'space',room,amount})
   if(i>=4)space(i===8?'Studio':name,65)

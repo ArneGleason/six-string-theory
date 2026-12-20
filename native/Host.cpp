@@ -169,10 +169,10 @@ static void benchmark(AudioPluginInstance& plugin,const char* capture) {
     auto& sound=parameter(plugin,"Sound");
     auto& quality=parameter(plugin,"Quality");
     std::cout<<"sound,quality,rate,frames,mean_us,p99_us,max_us,mean_percent,overruns\n";
-    for (int index:{0,45,35}) for (int eco:{0,1}) for (int frames:{64,128,256,512}) {
+    for (auto name:{"Originals / Wire Bloom","Workshop / Six Bridges","In motion / Everything Moves"}) for (int eco:{0,1}) for (int frames:{64,128,256,512}) {
         constexpr double rate=48000;
         plugin.releaseResources();
-        sound.setValueNotifyingHost(index/54.f);
+        sound.setValueNotifyingHost(sound.getValueForText(name));
         quality.setValueNotifyingHost(float(eco));
         plugin.prepareToPlay(rate,frames);
         AudioBuffer<float> buffer(2,frames);
@@ -221,13 +221,15 @@ static void audit(AudioPluginInstance& plugin,const char* file) {
     std::ofstream audio(file,std::ios::binary);
     auto& sound=parameter(plugin,"Sound");
     auto& quality=parameter(plugin,"Quality");
-    check(sound.getNumSteps()==55,"Factory size");
+    check(sound.getNumSteps()==sst::soundCount,"Factory size");
     auto& contacts=parameter(plugin,"Contact Sounds");
-    for (int i=0;i<55;++i) for (int eco:{0,1}) {
+    for (int i=0;i<sst::soundCount;++i) for (int eco:{0,1}) {
         plugin.releaseResources();
-        sound.setValueNotifyingHost(i/54.f);
-        // Browser parity uses the unamplified string model with no room.
-        parameter(plugin,"Space Room").setValueNotifyingHost(0);
+        sound.setValueNotifyingHost(float(i)/(sst::soundCount-1));
+        // Browser parity uses the unamplified string model with no effects.
+        parameter(plugin,"Phaser").setValueNotifyingHost(0);
+        parameter(plugin,"Delay").setValueNotifyingHost(0);
+        parameter(plugin,"Room Type").setValueNotifyingHost(0);
         parameter(plugin,"Palm Mute").setValueNotifyingHost(0);
         parameter(plugin,"Pickup").setValueNotifyingHost(0);
         parameter(plugin,"Tone").setValueNotifyingHost(.5f);
@@ -285,8 +287,8 @@ static void loopEntryChecks(AudioPluginInstance& plugin) {
         plugin.releaseResources();
         plugin.prepareToPlay(48000,block);
         sound.setValueNotifyingHost(sound.getValueForText("Workshop / Bare Wire"));
-        parameter(plugin,"Space Room").setValueNotifyingHost(0);
-        player.setValueNotifyingHost(.5f);
+        parameter(plugin,"Room Type").setValueNotifyingHost(0);
+        player.setValueNotifyingHost(3.f/7);
         mode.setValueNotifyingHost(.5f);
         clock.bpm=bpm;
         clock.looping=looping;
@@ -328,9 +330,46 @@ static void loopEntryChecks(AudioPluginInstance& plugin) {
     roll(128,120,false,true,false); // First chord precedes the play flag.
     roll(128,120,false,false,true); // Retriggers with a continuous host clock.
     roll(512,120,true,true,true);
+    // Crosscut must follow the same phrase through both in-block and
+    // between-block wraps. Compare the first pitch of each bar with an
+    // uninterrupted host timeline, using the same repeated MIDI chords.
+    auto crosses=[&](bool looping) {
+        plugin.releaseResources();
+        plugin.prepareToPlay(48000,512);
+        player.setValueNotifyingHost(1);
+        mode.setValueNotifyingHost(0);
+        clock.bpm=120;
+        clock.looping=looping;
+        clock.playing=true;
+        AudioBuffer<float> audio(2,512);
+        MidiBuffer midi;
+        std::vector<double> attacks;
+        constexpr int bar=96000;
+        for (int t=0;t<8*bar;t+=512) {
+            clock.samples=t;
+            audio.clear();
+            midi.clear();
+            int offset=(bar-t%bar)%bar;
+            if (offset<512) for (int key:{48,52,55,60}) {
+                if (t) midi.addEvent(MidiMessage::noteOff(1,key),offset);
+                midi.addEvent(MidiMessage::noteOn(1,key,uint8(96)),offset);
+            }
+            plugin.processBlock(audio,midi);
+            if (t%bar==1024 || t%bar==1280) {
+                // Count positive crossings well after the previous note's attack.
+                int count=0;
+                for (int k=1;k<512;++k)
+                    if (audio.getSample(0,k-1)<0 && audio.getSample(0,k)>=0) ++count;
+                attacks.push_back(count);
+            }
+        }
+        return attacks;
+    };
+    auto straight=crosses(false);
+    check(straight.size()==8 && straight==crosses(true),"Crosscut changed at VST loop boundary");
     plugin.setPlayHead(nullptr);
     sound.setValueNotifyingHost(original);
-    parameter(plugin,"Space Room").setValueNotifyingHost(0);
+    parameter(plugin,"Room Type").setValueNotifyingHost(0);
     player.setValueNotifyingHost(0);
     mode.setValueNotifyingHost(0);
     plugin.releaseResources();
@@ -342,11 +381,11 @@ static void touchChecks(AudioPluginInstance& plugin) {
     auto& contacts=parameter(plugin,"Contact Sounds");
     auto& sound=parameter(plugin,"Sound");
     check(palm.isAutomatable() && palm.getValue()==0,"Palm Mute metadata");
-    check(contacts.isAutomatable() && contacts.getValue()==1 && contacts.getNumSteps()==3 &&
-          contacts.getValueForText("Half")==.5f && contacts.getCurrentValueAsText()=="Full","Contact Sounds choices");
+    check(contacts.isAutomatable() && contacts.getValue()==.5f && contacts.getNumSteps()==3 &&
+          contacts.getValueForText("Half")==.5f && contacts.getCurrentValueAsText()=="Half","Contact Sounds choices");
     auto original=sound.getValue();
     sound.setValueNotifyingHost(sound.getValueForText("Traditional / Steel String"));
-    parameter(plugin,"Space Room").setValueNotifyingHost(0);
+    parameter(plugin,"Room Type").setValueNotifyingHost(0);
     auto play=[&](int muteBlock,float contact,float attack=0) {
         plugin.releaseResources();
         plugin.prepareToPlay(48000,128);
@@ -390,7 +429,7 @@ static void touchChecks(AudioPluginInstance& plugin) {
 
 static void playerChecks(AudioPluginInstance& plugin) {
     auto& player=parameter(plugin,"Player");
-    check(player.isAutomatable() && player.getNumSteps()==7 && player.getValue()==0,"Player metadata");
+    check(player.isAutomatable() && player.getNumSteps()==8 && player.getValue()==0,"Player metadata");
     auto& mode=parameter(plugin,"Player Mode");
     check(mode.isAutomatable() && mode.getNumSteps()==3 && mode.getValue()==0,"Mode metadata");
     TestClock clock;
@@ -400,7 +439,7 @@ static void playerChecks(AudioPluginInstance& plugin) {
     for (double bpm:{100.,150.}) {
         plugin.releaseResources();
         plugin.prepareToPlay(48000,128);
-        player.setValueNotifyingHost(1.f/6);
+        player.setValueNotifyingHost(1.f/7);
         clock.bpm=bpm;
         clock.samples=int64(48000*30/bpm);
         midi.addEvent(MidiMessage::noteOn(1,64,uint8(100)),0);
@@ -414,7 +453,7 @@ static void playerChecks(AudioPluginInstance& plugin) {
             clock.samples+=128;
         }
         check(std::abs(first-48000*60*.06/bpm)<=2,"Host tempo or offbeat displacement");
-        player.setValueNotifyingHost(.5f);
+        player.setValueNotifyingHost(3.f/7);
         plugin.processBlock(audio,midi);
         check(audio.getMagnitude(0,128)>.001f,"Player switch silenced ringing note");
         midi.addEvent(MidiMessage::noteOff(1,64),0);
@@ -491,8 +530,14 @@ int main(int argc,char** argv) try {
     check(instance!=nullptr,error);
     auto& plugin=*instance;
     plugin.prepareToPlay(48000,128);
-    // Pedal, pitch and release checks must exclude room reflections.
-    parameter(plugin,"Space Room").setValueNotifyingHost(0);
+    check(parameter(plugin,"Sound").getCurrentValueAsText()=="Electric / Porch Light","Opening preset");
+    check(parameter(plugin,"Pickup").getValue()==.5f && std::abs(parameter(plugin,"Amp Gain").getValue()-.16f)<1e-5f &&
+          std::abs(parameter(plugin,"Tone").getValue()-.57f)<1e-5f && parameter(plugin,"Contact Sounds").getValue()==.5f &&
+          parameter(plugin,"Delay").getCurrentValueAsText()=="Digital Slap","Opening chain");
+    // Measure pedal, pitch and release without repeats or reflections.
+    parameter(plugin,"Phaser").setValueNotifyingHost(0);
+    parameter(plugin,"Delay").setValueNotifyingHost(0);
+    parameter(plugin,"Room Type").setValueNotifyingHost(0);
     if (argc==3 && String(argv[2])=="--pitch") {
         bool ok=pitchcheck::run(plugin,parameter(plugin,"MPE (1-48 semitones)"),parameter(plugin,"Quality"));
         plugin.releaseResources();
@@ -504,7 +549,9 @@ int main(int argc,char** argv) try {
         return 0;
     }
     if (argc==2) { tourChecks(); hostChecks(plugin); playerChecks(plugin); touchChecks(plugin); loopEntryChecks(plugin); }
-    parameter(plugin,"Space Room").setValueNotifyingHost(0);
+    parameter(plugin,"Room Type").setValueNotifyingHost(0);
+    parameter(plugin,"Phaser").setValueNotifyingHost(0);
+    parameter(plugin,"Delay").setValueNotifyingHost(0);
     check(plugin.getTotalNumOutputChannels()==2 && plugin.acceptsMidi(),"Invalid buses");
     AudioBuffer<float> buffer(2,128);
     MidiBuffer midi;
@@ -547,10 +594,17 @@ int main(int argc,char** argv) try {
         // Skip the wrapper's synthetic MIDI CC and bypass parameters.
         const char* names[]={"Sound","Quality","Output (%)","Ring offset","Pick position offset",
                              "Feed offset","Width offset","Side modes offset","Touch string",
-                             "Touch point offset","MPE (1-48 semitones)","Player","Palm Mute","Contact Sounds","Player Mode","Tone","Pickup","Amp Gain","Space Room","Space Amount"};
+                             "Touch point offset","MPE (1-48 semitones)","Player","Palm Mute","Contact Sounds","Player Mode","Tone","Pickup","Amp Gain","Room Type","Room Amount",
+                             "Phaser","Phaser Amount","Delay","Delay Amount","Preset Load","Fret Grind","Groove"};
+        auto& groove=parameter(plugin,"Groove");
+        check(groove.isAutomatable() && groove.getNumSteps()==3 && groove.getValue()==1 &&
+              groove.getValueForText("Half")==.5f && groove.getValueForText("Off")==0.f,"Groove metadata");
+        auto& grind=parameter(plugin,"Fret Grind");
+        check(grind.isAutomatable() && grind.getNumSteps()==3 && grind.getValue()==0 &&
+              grind.getValueForText("Half")==.5f && grind.getValueForText("Full")==1.f,"Fret Grind metadata");
         for (auto name:names) {
             auto& p=parameter(plugin,name);
-            p.setValueNotifyingHost(p.getNumSteps()==2?1.f:p.getNumSteps()==55?35.f/54:p.getNumSteps()==7?4.f/6:p.getNumSteps()==5?.75f:p.getNumSteps()==3?.5f:.65f);
+            p.setValueNotifyingHost(p.getNumSteps()==8?5.f/7:p.getNumSteps()==2?1.f:p.getNumSteps()==sst::soundCount?35.f/(sst::soundCount-1):p.getNumSteps()==7?4.f/6:p.getNumSteps()==5?.75f:p.getNumSteps()==3?.5f:.65f);
         }
         plugin.processBlock(buffer,midi);
         plugin.getStateInformation(state);
@@ -561,13 +615,16 @@ int main(int argc,char** argv) try {
         fresh->processBlock(buffer,midi);
         for (auto name:names)
             check(std::abs(parameter(*fresh,name).getValue()-parameter(plugin,name).getValue())<1e-5f,
-                  String("Fresh instance recall ")+name);
+                  String("Fresh instance recall ")+name+" "+String(parameter(*fresh,name).getValue(),8)+" vs "+String(parameter(plugin,name).getValue(),8));
         // No editor is open. Host Sound changes must recall the complete
         // voicing without affecting the independent parameters above.
+        auto& scope=parameter(plugin,"Preset Load");
+        check(scope.getNumSteps()==3 && scope.getValue()==.5f,"Load scope state");
+        scope.setValueNotifyingHost(0);
         std::vector<float> independent;
         for (auto name:names) independent.push_back(parameter(plugin,name).getValue());
-        for (int index=0;index<55;++index) {
-            sound.setValueNotifyingHost(index/54.f);
+        for (int index=0;index<sst::soundCount;++index) {
+            sound.setValueNotifyingHost(float(index)/(sst::soundCount-1));
             std::thread([&]{ plugin.processBlock(buffer,midi); }).join();
             MemoryBlock selected;
             plugin.getStateInformation(selected);
@@ -581,9 +638,32 @@ int main(int argc,char** argv) try {
                 check(std::abs(value-expected[j])<1e-5,
                       String(sst::sounds[index].name)+" recall "+label+" "+String(value)+" vs "+String(expected[j]));
             }
-            for (int j:{1,2,3,4,5,6,7,8,9,10,11,14})
+            for (int j:{1,2,3,4,5,6,7,8,9,10,11,14,sst::grindIndex,sst::grooveIndex})
                 check(std::abs(parameter(plugin,names[j]).getValue()-independent[j])<1e-5f,
                       String("Changed independent control ")+names[j]);
+        }
+        // Check the two partial scopes with independent references.
+        for (int load:{2,1}) {
+            scope.setValueNotifyingHost(load*.5f);
+            parameter(plugin,"Amp Gain").setValueNotifyingHost(.63f);
+            parameter(plugin,"Phaser").setValueNotifyingHost(.25f);
+            parameter(plugin,"Delay").setValueNotifyingHost(1.f);
+            parameter(plugin,"Room Type").setValueNotifyingHost(.75f);
+            // Commit the existing rig first. A direct Amp automation event
+            // in the same host block as Sound would override the new preset.
+            std::thread([&]{ plugin.processBlock(buffer,midi); }).join();
+            for (int index:{22,14,24,0}) {
+                auto expected=sst::voiceValues(sst::sounds[index]);
+                for (size_t j=load==1?5:2;j<expected.size();++j)
+                    expected[j]=parameter(plugin,names[sst::voiceIndices[j]]).getValue();
+                sound.setValueNotifyingHost(float(index)/(sst::soundCount-1));
+                std::thread([&]{ plugin.processBlock(buffer,midi); }).join();
+                for (size_t j=0;j<expected.size();++j) {
+                    auto label=names[sst::voiceIndices[j]];
+                    check(std::abs(parameter(plugin,label).getValue()-expected[j])<1e-5f,
+                          String("Partial preset recall ")+String(load)+" slot "+String(index)+" "+label+" wanted "+String(expected[j])+" got "+String(parameter(plugin,label).getValue()));
+                }
+            }
         }
         fresh->releaseResources();
     }

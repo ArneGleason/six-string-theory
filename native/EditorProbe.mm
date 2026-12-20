@@ -106,7 +106,7 @@ static bool pitchSettingsCheck(AudioPluginInstance& plugin,WKWebView* web) {
     };
     ok &= verify("editor range 12");
     for (auto* p:plugin.getParameters()) if (p->getName(64)=="Sound")
-        p->setValueNotifyingHost(3.f/54);
+        p->setValueNotifyingHost(p->getValueForText("Originals / Long Grain"));
     ok &= verify("range after host Sound change");
     ok &= jsCheck(web,@"current().name==='Long Grain'&&+$('memberRange').value===12");
     plugin.getStateInformation(saved);
@@ -135,20 +135,40 @@ static int backgroundCheck(AudioPluginInstance& plugin) {
         if (web && !web.window && !web.loading)
             loaded=jsCheck(web,@"typeof initialized!=='undefined'&&initialized");
     }
-    if (!loaded || !jsCheck(web,@"current().name==='Wire Bloom'")) return 21;
-    if (!jsCheck(web,@"$('player').length===7 && $('playerName').textContent==='As written'")) return 46;
+    if (!loaded || !jsCheck(web,@"current().name==='Porch Light' && $('bankLabel').textContent==='Electric'")) return 21;
+    if (!jsCheck(web,@"(()=>{"
+        "const main=document.querySelector('main'),r=main.getBoundingClientRect();"
+        "if(!$('editorScale')||r.left!==0||Math.abs(r.width-$('instrument').clientWidth)>1)return false;"
+        "const boxes=()=>JSON.stringify([...document.querySelectorAll('main,#board,.monitor,.dial,#pitchToggle')].map(el=>el.getBoundingClientRect().toJSON()));"
+        "const nodes=['lastNote','status','scopeTag','motionReadout','allocation'].map(id=>$(id));"
+        "const saved=nodes.map(el=>el.textContent);"
+        "nodes.forEach(el=>el.textContent='');const idle=boxes();"
+        "nodes.forEach(el=>el.textContent='F♯4 · 6 strings · 2 unassigned');const active=boxes();"
+        "nodes.forEach((el,i)=>el.textContent=saved[i]);return idle===active;})()")) return 70;
+    if (!jsCheck(web,@"(()=>{"
+        "const view=$('panelScroll'),rail=$('panelRail'),foot=document.querySelector('footer');"
+        "const more=document.querySelector('.macroActions button'),tone=$('tone');"
+        "const y=foot.getBoundingClientRect().top,value=tone.getAttribute('aria-valuenow');"
+        "const wheel=(el,deltaY)=>el.dispatchEvent(new WheelEvent('wheel',{deltaY,bubbles:true,cancelable:true}));"
+        "more.click();"
+        "const shown=!rail.hidden && view.scrollTop>0 && $('details').getBoundingClientRect().bottom<=y+1;"
+        "wheel(foot,-2000);const top=view.scrollTop===0;"
+        "wheel(tone,32);const moved=view.scrollTop>0 && tone.getAttribute('aria-valuenow')===value;"
+        "const pinned=foot.getBoundingClientRect().top===y && view.scrollWidth===view.clientWidth;"
+        "wheel(foot,-2000);more.click();return shown&&top&&moved&&pinned;})()")) return 71;
+    if (!jsCheck(web,@"$('player').length===8 && $('playerName').textContent==='As written'")) return 46;
     if (!jsCheck(web,@"$('playerNext').click();$('player').selectedIndex===1")) return 47;
     pump(150);
     for (auto* p:plugin.getParameters()) if (p->getName(64)=="Player") {
-        if (std::abs(p->getValue()-1.f/6)>1e-5f) return 48;
-        p->setValueNotifyingHost(.5f);
+        if (std::abs(p->getValue()-1.f/7)>1e-5f) return 48;
+        p->setValueNotifyingHost(3.f/7);
         pump(150);
         if (!jsCheck(web,@"$('playerName').textContent==='The Fingerpicker'")) return 49;
         p->setValueNotifyingHost(0);
         pump(150);
     }
     for (auto* p:plugin.getParameters()) {
-        if (p->getName(64)=="Player") p->setValueNotifyingHost(1);
+        if (p->getName(64)=="Player") p->setValueNotifyingHost(6.f/7);
         if (p->getName(64)=="Player Mode") p->setValueNotifyingHost(.5f);
     }
     pump(150);
@@ -160,12 +180,15 @@ static int backgroundCheck(AudioPluginInstance& plugin) {
         if (p->getName(64)=="Player" || p->getName(64)=="Player Mode") p->setValueNotifyingHost(0);
     }
     pump(150);
-    if (!jsCheck(web,@"$('palmMute').max==='100' && $('contactSounds').children[2].getAttribute('aria-pressed')==='true'")) return 50;
-    if (!jsCheck(web,@"$('palmMute').value=35;$('palmMute').oninput();$('contactSounds').children[1].click();true")) return 51;
+    if (!jsCheck(web,@"$('palmMute').max==='100' && $('contactSounds').children[1].getAttribute('aria-pressed')==='true'")) return 50;
+    if (!jsCheck(web,@"$('palmMute').value=35;$('palmMute').oninput();$('contactSounds').children[1].click();$('fretGrind').children[2].click();true")) return 51;
     pump(150);
     for (auto* p:plugin.getParameters()) {
         if (p->getName(64)=="Palm Mute") {
             if (std::abs(p->getValue()-.35f)>1e-5f) return 52;
+            p->setValueNotifyingHost(0);
+        } else if (p->getName(64)=="Fret Grind") {
+            if (p->getValue()!=1) return 77;
             p->setValueNotifyingHost(0);
         } else if (p->getName(64)=="Contact Sounds") {
             if (std::abs(p->getValue()-.5f)>1e-5f) return 53;
@@ -173,8 +196,8 @@ static int backgroundCheck(AudioPluginInstance& plugin) {
         }
     }
     pump(150);
-    if (!jsCheck(web,@"$('palmMuteValue').textContent==='0%' && $('contactSounds').children[2].getAttribute('aria-pressed')==='true'")) return 54;
-    if (!jsCheck(web,@"$('toneValue').textContent==='5.0' && $('tone').getBoundingClientRect().width>=36")) return 58;
+    if (!jsCheck(web,@"$('palmMuteValue').textContent==='0%' && $('fretGrind').children[0].getAttribute('aria-pressed')==='true' && $('contactSounds').children[2].getAttribute('aria-pressed')==='true'")) return 54;
+    if (!jsCheck(web,@"$('toneValue').textContent==='5.7' && $('tone').offsetWidth>=36")) return 58;
     if (!jsCheck(web,@"$('tone').dispatchEvent(new KeyboardEvent('keydown',{key:'End'}));true")) return 59;
     pump(150);
     for (auto* p:plugin.getParameters()) if (p->getName(64)=="Tone") {
@@ -183,7 +206,7 @@ static int backgroundCheck(AudioPluginInstance& plugin) {
     }
     pump(150);
     if (!jsCheck(web,@"$('toneValue').textContent==='5.0'")) return 61;
-    if (!jsCheck(web,@"$('pickup').length===7 && $('phrase').length===13 && sounds.factory.length===59")) return 62;
+    if (!jsCheck(web,@"$('pickup').length===7 && $('phrase').length===17 && sounds.factory.length===64")) return 62;
     if (!jsCheck(web,@"loadSound('Iron Heel');$('pickup').selectedIndex===4 && $('toneValue').textContent==='6.5' && $('ampValue').textContent==='7.2' && +$('palmMute').value===14 && readSpace().room==='Booth' && readSpace().amount===9")) return 63;
     pump(150);
     for (auto* p:plugin.getParameters()) {
@@ -224,7 +247,7 @@ static int backgroundCheck(AudioPluginInstance& plugin) {
     pump(450);
     render(1);
     if (!jsCheck(web,@"mine.length===2&&current().name==='Probe Ω'&&current().force===67")) return 28;
-    if (!jsCheck(web,@"startTour(0);playing&&tourIndex===0")) return 29;
+    if (!jsCheck(web,@"startTour(0);playing&&tourIndex===0&&$('groove').selectedIndex===1&&$('tourClick').getAttribute('aria-pressed')==='true' ")) return 29;
     pump(150);
     if (render(150)<.001f) return 30;
     pump(150);
@@ -321,7 +344,7 @@ int main(int argc,char** argv) {
             plugin->processBlock(audio,midi);
             for (auto* p:plugin->getParameters()) if (p->getName(64)=="Sound") {
                 std::cout<<"After edit "<<p->getCurrentValueAsText()<<std::endl;
-                if (!p->getCurrentValueAsText().contains("Rubber Core")) return 6;
+                if (!p->getCurrentValueAsText().contains("Cut Wire")) return 6;
             }
             for (auto* p:plugin->getParameters()) if (p->getName(64)=="Output (%)") {
                 p->setValueNotifyingHost(.7531f);

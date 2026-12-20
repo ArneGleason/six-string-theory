@@ -1,5 +1,6 @@
 #pragma once
 #include "Mapper.h"
+#include "FingerVibrato.h"
 #include "Pickup.h"
 #include <cstdint>
 
@@ -66,7 +67,45 @@ struct FretLift {
     }
 };
 
+// Lateral travel across a fret feeds the low modes and rubs a small
+// amount of energy into the upper ones. Pitch itself is left untouched.
+struct FretGrind {
+    double member=0, previous=0, playerPitch=0, speed=0, amount=0, impulse=0;
+    bool playing=false;
+    uint32_t seed=1;
+
+    void move(double vibrato,double bend,bool automatic,double player,double glide,double dt,bool first) {
+        member+=first?bend-member:glide*(bend-member);
+        double pitch=member+vibrato;
+        // Handing off from a player gesture to the wheel is not finger travel.
+        double travel=pitch-previous+(automatic && playing?player-playerPitch:0.);
+        speed+=glide*((first?0:std::abs(travel)/dt)-speed);
+        previous=pitch;
+        playing=automatic;
+        playerPitch=player;
+    }
+    void prepare(double level,double pressure,double rate,double loss,double energy) {
+        amount=impulse=0;
+        if (level<=0 || speed<.01 || energy<1.e-12) return;
+        amount=level*(.76+.0024*pressure)*speed/(speed+5.);
+        // Scale random forcing by sqrt(dt) and the remaining vibration.
+        // Only the low modes supply the energy estimate.
+        impulse=.136*amount*std::sqrt(6*energy*std::min(loss,5.)/rate);
+    }
+    void rub(double* v) {
+        // One irregular contact projected near the fret. Both quality
+        // settings carry these primary modes. No separate noise at output.
+        seed^=seed<<13;
+        seed^=seed>>17;
+        seed^=seed<<5;
+        double kick=(double(seed)/2147483648.-1)*impulse;
+        for (int j=3;j<14;++j) v[j]+=kick*fretContact.weight[j];
+    }
+};
+
 struct Voice {
+    FretGrind grind;
+    FingerVibrato vibrato;
     FretLift lift;
     Note note;
     int serial=0;
@@ -198,20 +237,31 @@ struct Voice {
                 }
             }
         }
+        vibrato={};
+        grind={};
+        grind.seed=(uint32_t(number)*2654435761u ^ uint32_t(n.key)*2246822519u) | 1u;
         note=n;
         palmStyle=stylePressure;
         lift.left=0;
         attackFrames=0;
         switchLeft=0;
         age=0;
-        contact=0;
+        contact=n.harmonic?.78:0;
         stopped=sustained=false;
         release=-1;
         lastBase=0;
         lastRing=lastLoss=lastFocus=-1;
         primary=economy?16:32;
         modes=primary+(economy?7:13);
-        if (connected) changeFret(f,technique);
+        // During a slide the vibrating length changes continuously via the
+        // pitch trajectory. Carry the existing modes instead of landing a
+        // second hammer. A small amount of finger friction renews the note.
+        if (connected && technique==Technique::slide) {
+            for (int j=0;j<modes;++j) {
+                int k=j<primary?j+1:j-primary+4;
+                v[j]+=.055*force*std::sin(pi*k*.91)/(1+.012*k*k);
+            }
+        } else if (connected) changeFret(f,technique);
         fret=f;
         // Zero padding for groups of eight, including after a quality change.
         for (int j=modes;j%8;++j) q[j]=v[j]=c[j]=s[j]=pickup[j]=0;
@@ -245,7 +295,7 @@ struct Voice {
         reference=std::max(.00001,energy*scale*scale);
     }
     void prepare(int i,const Patch& p,double rate,int frames,double shift,bool touch,
-                 double palm=0,double fretLift=0,double attackContact=1,int selection=0) {
+                 double palm=0,double fretLift=0,double attackContact=1,int selection=0,double grindLevel=0) {
         constexpr double offsets[]={-.0042,.0037,-.0032,.0028,-.0024,.0022};
         constexpr double sharpness[]={38,32,26,18,14,11};
         // Latch attacks and releases separately so automation can change
@@ -259,7 +309,10 @@ struct Voice {
         if (stopped) lift.left=0;
         else if (release==0 && fret>0 && fretLift>0) lift.start(rate,fretLift);
         bool engaged=touch || (age>=start && (p.damper==1 || (p.damper==2 && age<end)));
-        contact+=((engaged?p.amount*.01:0)-contact)*(1-std::exp(-frames/(rate*.004)));
+        // A natural harmonic starts with the fingertip already on a node.
+        // Release the touch while the surviving partials are still ringing.
+        bool node=note.harmonic && t<.082;
+        contact+=((node?.78:engaged?p.amount*.01:0)-contact)*(1-std::exp(-frames/(rate*.004)));
         if (contact<1e-6) contact=0;
         double drag=160*sq(contact);
         double offset=offsets[i]*std::pow(p.intonation*.01,1.15);
@@ -292,7 +345,7 @@ struct Voice {
         focus=centre;
         feed=drive;
         shiftNow=shift;
-        damperPoint=p.point;
+        damperPoint=note.harmonic && (node || (!engaged && contact>0))?100./note.harmonic:p.point;
         if (lastRing!=p.ring || lastLoss!=p.loss) {
             lastRing=p.ring;
             lastLoss=p.loss;
@@ -300,6 +353,10 @@ struct Voice {
             for (int k=1;k<=primary;++k)
                 losses[k]=6.91/ring+.0003*(1+p.loss*.18)*k*k+.002*p.loss*(k-1);
         }
+        double level=fret>0 && release<0 && !sustained && !engaged ? grindLevel*(1-palmPressure) : 0.;
+        double energy=0;
+        if (level>0) for (int j=0;j<3;++j) energy+=sq(q[j])+sq(v[j]);
+        grind.prepare(level,p.pressure,rate,losses[1],std::min(energy,reference));
         if (drive && lastFocus!=centre) {
             lastFocus=centre;
             for (int k=1;k<=primary;++k)
@@ -360,9 +417,13 @@ struct Voice {
                 double e=sq(q[j])+sq(v[j]);
                 feedback=drive*(std::min(loss,9.)+(independent?9*speed:4.5)*(goal-e)/(goal+e+1e-20));
             }
+            // Return only a fraction of the natural decay. Never cancel
+            // damping, lift, or the loss budget used by the sustainer.
+            if (j<3 && grind.amount>0)
+                loss-=grind.amount*.58*std::clamp(loss-std::max(0.,feedback),0.,4.);
             if (palmPressure>0)
                 loss+=palmPressure*(8+270*palmShape[k]+10*palmPressure);
-            double finger=drag?drag*(sq(std::sin(pi*k*p.point*.01))+footprint):0;
+            double finger=drag?drag*(sq(std::sin(pi*k*damperPoint*.01))+footprint):0;
             double decay=std::exp((-loss-stop-finger-(stopped?155:0)+feedback)/rate);
             c[j]=cosine[j]*decay;
             s[j]=sine[j]*decay;
@@ -386,6 +447,7 @@ struct Voice {
         return sum;
     }
     double tick() {
+        if (grind.impulse) grind.rub(v);
         if (lift.left) lift.tick(primary,q,v,c,s);
         double sample=.42*(primary==16?rotate<23>():rotate<45>());
         if (switchLeft || age<attackFrames) {

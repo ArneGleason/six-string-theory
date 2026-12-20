@@ -1,3 +1,11 @@
+// The bank compiler shares these choices with the editor and VST automation.
+// ID, host label, default, optional ordered menu. Amounts run from 0 to 100.
+const outputEffects=[
+  ['phasePreset','Phaser',0,['Off','Slow Drift','Classic Four','Funk Sweep','Wide Stereo']],
+  ['phaseAmount','Phaser Amount',70],
+  ['delayPreset','Delay',0,['Off','Digital Slap','Clean 1/8','Dotted 1/8 Mono','Dotted 1/8 Stereo','Quarter Triplet','Tape 1/4']],
+  ['delayAmount','Delay Amount',32]
+]
 const materials={
   Fibre:{stiffness:12,loss:76},Wire:{stiffness:48,loss:34},Glass:{stiffness:80,loss:14}
 }
@@ -146,8 +154,13 @@ function sequence(index,rate){
 }
 function scoreEvents([name,bpm,bars,notes],rate,at=beat=>Math.round(beat*30*rate/bpm)){
   const events=[],frames=at(bars*8)
-  for(const [id,[start,len,pitches,velocity=start%4===0?.99:.81,pins]] of notes.entries()){
-    const group=pitches.map((pitch,i)=>({pitch,id:'score'+id+'-'+i,velocity,pin:pins?.[i]}))
+  for(const [id,[start,len,pitches,velocity=start%4===0?.99:.81,pins,bend,harmonic]] of notes.entries()){
+    // A written grip can voice its strings individually without splitting
+    // the joint onset used by the mapper and the player's picking hand.
+    const group=pitches.map((pitch,i)=>({pitch,id:'score'+id+'-'+i,
+      velocity:Array.isArray(velocity)?velocity[i]:velocity,pin:pins?.[i]}))
+    if(bend)group[0].bend=bend
+    if(harmonic)group[0].harmonic=harmonic
     events.push({at:at(start),type:'on',notes:group})
     for(const note of group)events.push({at:Math.min(frames-1,at(start+len)),type:'off',id:note.id})
   }
@@ -614,6 +627,12 @@ function presetStore(){
         }
       }else if(choices[field]?choices[field].includes(value):valid(value,...(pitchLimits[field]||ranges[field])))patch[field]=value
       else throw Error('Invalid setting for '+field+'.')
+    }
+    for(const [id,label,home,menu] of outputEffects){
+      if(raw[id]!==undefined){
+        if(!valid(raw[id],0,menu?menu.length-1:100)||(menu&&!Number.isInteger(raw[id])))throw Error('Invalid '+label+'.')
+        patch[id]=raw[id]
+      }else if(typeof voiceFactory==='function')patch[id]=home
     }
     if(raw.pickup!==undefined){
       if(!Number.isInteger(raw.pickup)||!valid(raw.pickup,0,6))throw Error('Invalid pickup.')

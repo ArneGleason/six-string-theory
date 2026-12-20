@@ -4,6 +4,78 @@ import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
 
 const read=name=>readFileSync(new URL('../'+name,import.meta.url),'utf8')
+const outputEffects=Function(read('src/engine.js')+'\n'+read('src/perform.js')+'\nreturn outputEffects')()
+
+test('Note lamp retriggers, distinguishes input from audition and ignores player-only strokes',()=>{
+  const timers=new Map()
+  const lamp=()=>({classList:{
+    state:new Set(),
+    add(k){this.state.add(k)},remove(k){this.state.delete(k)},
+    toggle(k,on){if(on)this.add(k);else this.remove(k)}
+  }})
+  const activity=lamp(),playerStrip=lamp()
+  const show=runInNewContext(read('native/panel.js')+'\nshowActivity',{
+    $:key=>({activity,playerStrip})[key],
+    setTimeout(fn,delay){timers.set(fn,delay);return fn},
+    clearTimeout(fn){timers.delete(fn)}
+  })
+  show({auditionHit:true})
+  assert.ok(activity.classList.state.has('audition'))
+  const first=activity.lightTimer
+  show({inputHit:true,auditionHit:true})
+  assert.ok(!timers.has(first))
+  assert.ok(!activity.classList.state.has('audition'))
+  assert.ok(activity.classList.state.has('lit'))
+  activity.lightTimer()
+  show({playerHit:true})
+  assert.ok(!activity.classList.state.has('lit'))
+  assert.ok(playerStrip.classList.state.has('lit'))
+  playerStrip.lightTimer()
+  show({})
+  assert.ok(!playerStrip.classList.state.has('lit'))
+})
+
+test('Dial drags ignore sideways motion, change precision in place and always release once',()=>{
+  let capture,blur,begins=0,ends=0,value=50,prevented=0
+  const window={
+    addEventListener(type,fn){if(type==='blur')blur=fn},
+    removeEventListener(type,fn){if(type==='blur'&&blur===fn)blur=null}
+  }
+  const dial={
+    classList:{add(){},remove(){}},focus(){},
+    setPointerCapture(id){capture=id},hasPointerCapture(id){return capture===id},
+    releasePointerCapture(){capture=null}
+  }
+  const bind=runInNewContext(read('src/dial.js')+'\nbindDialDrag',{window})
+  bind(dial,0,100,()=>value,v=>value=v,()=>begins++,()=>ends++)
+  const start={button:0,pointerId:1,clientY:144,preventDefault(){prevented++}}
+  dial.onpointerdown({...start,button:2})
+  assert.equal(begins,0)
+  dial.onpointerdown(start)
+  assert.equal(prevented,1)
+  assert.equal(dial.ondragstart(),false)
+  dial.onpointermove({...start,clientX:200})
+  dial.onpointermove({...start,pointerId:2,clientY:0})
+  assert.equal(value,50)
+  dial.onpointermove({...start,clientY:108})
+  assert.equal(value,75)
+  dial.onpointermove({...start,clientY:76,shiftKey:true})
+  assert.equal(value,80)
+  dial.onpointercancel({pointerId:2})
+  assert.equal(capture,1)
+  dial.onpointercancel(start)
+  dial.onlostpointercapture(start)
+  dial.onpointermove({...start,clientY:0})
+  assert.equal(value,80)
+  assert.equal(ends,1)
+  dial.onpointerdown(start)
+  blur({})
+  dial.onpointerup(start)
+  assert.equal(capture,null)
+  assert.equal(blur,null)
+  assert.equal(begins,2)
+  assert.equal(ends,2)
+})
 
 test('Player editor follows automation without writing back or saving a new sound',()=>{
   const names=read('native/Player.h').match(/playerNames\[\] = \{([^}]+)\}/)[1].match(/"[^"]+"/g).map(JSON.parse)
@@ -21,7 +93,8 @@ test('Player editor follows automation without writing back or saving a new soun
       get value(){return this.options[this.selectedIndex].text}
     },modeName:{},modeLabel:{},
     volume:{value:75},playerPrev:{},playerNext:{},playerName:{},
-    touchControls:{content:{}},
+    tourClick:{setAttribute(k,v){this[k]=v}},touchControls:{content:{}},groove:{},
+    fretGrind:{children:[0,1,2].map(()=>({setAttribute(key,value){this[key]=value}}))},
     contactSounds:{children:[0,1,2].map(()=>({setAttribute(key,value){this[key]=value}}))},
     pickup:{replaceChildren(...options){this.options=options}},
     ampValue:{},amp:{style:{setProperty(k,v){this[k]=v}},setPointerCapture(id){this.pointer=id},
@@ -32,11 +105,20 @@ test('Player editor follows automation without writing back or saving a new soun
     playerStrip:{style:{setProperty(){}}},
     portraits:{children:names.map(()=>({style:{}}))}
   }
-  const bridge=read('native/bridge.js')
-  const page=read('native/player.html')
+  const bridge=read('src/dial.js')+'\n'+read('native/bridge.js')
+  const page=read('native/player.html')+read('native/output.html')+read('native/page.mjs')
   for(const id of Object.keys(elements))if(id!=='volume')assert.ok(page.includes('id="'+id+'"'))
+  for(const [id,,,menu] of outputEffects){
+    const slider={id:id.replace('Preset','Amount'),setAttribute(k,v){this[k]=v},nextElementSibling:{}}
+    if(menu){
+      elements[id]={...elements.pickup,nextElementSibling:slider}
+      elements[slider.id]=slider
+    }
+  }
+  elements.presetScope={}
+  elements.libraryScope={}
   const context={
-    window:{__JUCE__:{backend},addEventListener(){}},
+    outputEffects,window:{__JUCE__:{backend},addEventListener(){},removeEventListener(){}},
     document:{getElementById:()=>({addEventListener(){}}),querySelector:()=>({after(){}})},
     $:id=>elements[id],Option:class{constructor(text){this.text=text}},
     showSound(){},showSpace(space){elements.space=space},economy:false,mpe:false,showPreview:false,slots:[{}],active:0,tourPatch:null,current:()=>context.slots[0]
@@ -54,7 +136,7 @@ test('Player editor follows automation without writing back or saving a new soun
   elements.playerNext.onclick()
   elements.player.selectedIndex=2
   elements.player.onchange()
-  assert.deepEqual(writes.map(x=>[x.type,x.index]),[['player',6],['player',0],['player',2]])
+  assert.deepEqual(writes.map(x=>[x.type,x.index]),[['player',7],['player',0],['player',2]])
   for(const [index,name] of names.entries()){
     events.host([0,false,75,false,index,66,1,2])
     assert.equal(elements.modeName.textContent,modes[index][index?2:0])
@@ -62,6 +144,7 @@ test('Player editor follows automation without writing back or saving a new soun
     assert.deepEqual(elements.portraits.children.map(x=>x.style.display),names.map((_,i)=>i===index?'':'none'))
   }
   assert.equal(writes.length,3)
+  events.host([0,false,75,false,6,66,1,2])
   elements.playerMode.selectedIndex=1
   elements.playerMode.onchange()
   assert.equal(elements.modeName.textContent,'Fusion')
@@ -94,20 +177,50 @@ test('Player editor follows automation without writing back or saving a new soun
     ['palmBegin',undefined],['palmValue',84.5],['palmEnd',undefined],['palmValue',0],
     ['contactSounds',1],['contactSounds',2],['contactSounds',0]
   ])
+  assert.equal(elements.groove.selectedIndex,2)
+  elements.groove.selectedIndex=1
+  elements.groove.onchange()
+  assert.equal(writes.at(-1).type,'groove')
+  assert.equal(writes.at(-1).index,1)
+  const grind=elements.fretGrind.children
+  const grindSelection=()=>grind.map(b=>b['aria-pressed'])
+  assert.deepEqual(grindSelection(),[true,false,false])
+  grind[1].onclick()
+  assert.deepEqual(grindSelection(),[false,true,false])
+  assert.equal(writes.at(-1).type,'fretGrind')
+  assert.equal(writes.at(-1).index,1)
+  events.host([0,false,75,false,0,20,0,0,5,0,0,0,0,0,70,0,32,0,2,0])
+  assert.equal(elements.groove.selectedIndex,0)
+  assert.deepEqual(grindSelection(),[false,false,true])
+  assert.deepEqual(selected(),[true,false,false])
+  assert.equal(context.slots[0].fretGrind,undefined)
+  context.tourPatch={}
+  context.run=42
+  elements.tourClick.onclick()
+  assert.equal(elements.tourClick['aria-pressed'],false)
+  assert.deepEqual([writes.at(-1).type,writes.at(-1).run,writes.at(-1).click,writes.at(-1).groove],
+                   ['tourSettings',42,false,1])
+  elements.groove.selectedIndex=2
+  elements.groove.onchange()
+  assert.equal(writes.at(-1).type,'tourSettings')
+  assert.equal(writes.at(-1).groove,2)
+  context.tourPatch=null
+  const toneStart=writes.length
   const tone=elements.tone
   assert.equal(elements.toneValue.textContent,'5.0')
   events.host([0,false,75,false,0,20,0,0,2.5])
   assert.equal(tone.style['--angle'],'-67.5deg')
-  tone.onpointerdown({button:0,pointerId:3,clientX:20,clientY:72})
+  Object.assign(tone,{classList:{add(){},remove(){}},hasPointerCapture:()=>false})
+  tone.onpointerdown({preventDefault(){},button:0,pointerId:3,clientX:20,clientY:72})
   tone.onpointermove({pointerId:3,clientX:20,clientY:0})
   events.host([0,false,75,false,0,20,0,0,1])
   assert.equal(elements.toneValue.textContent,'7.5')
-  tone.onlostpointercapture()
-  tone.onblur()
+  tone.onlostpointercapture({pointerId:3})
+  tone.onblur({})
   for(const key of ['Home','ArrowRight','End'])tone.onkeydown({key,preventDefault(){}})
   tone.ondblclick()
   assert.equal(tone['aria-valuetext'],'5.0 neutral')
-  assert.deepEqual(writes.slice(12).map(x=>[x.type,x.value]),[
+  assert.deepEqual(writes.slice(toneStart).map(x=>[x.type,x.value]),[
     ['toneBegin',undefined],['toneValue',7.5],['toneEnd',undefined],
     ['toneValue',0],['toneValue',.1],['toneValue',10],['toneValue',5]
   ])
@@ -142,10 +255,50 @@ test('Player editor follows automation without writing back or saving a new soun
   assert.equal(elements.ampValue.textContent,'Off')
   assert.equal(elements.space.room,'Dry')
   assert.deepEqual(selected(),[false,false,true])
+  assert.equal(elements.phaseAmount.disabled,true)
+  assert.equal(elements.delayAmount.disabled,true)
+  events.host([0,false,75,false,0,12,1,0,3,6,4.5,3,22,4,64,3,28])
+  assert.equal(elements.phaseAmount.nextElementSibling.textContent,'64%')
+  assert.equal(elements.delayPreset.selectedIndex,3)
+  assert.equal(elements.delayAmount.disabled,false)
+  elements.phaseAmount.ondblclick()
+  assert.equal(writes.at(-1).type,'fxValue')
+  assert.equal(writes.at(-1).index,1)
+  assert.equal(writes.at(-1).value,70)
+  elements.delayPreset.selectedIndex=0
+  elements.delayPreset.onchange()
+  assert.equal(elements.delayAmount.disabled,true)
+  assert.equal(writes.at(-1).index,2)
+  assert.equal(writes.at(-1).value,0)
   assert.equal(old.tone,5)
   assert.equal(old.pickup,0)
   recall(saved)
   assert.equal(elements.space.amount,9)
+  elements.presetScope.selectedIndex=2
+  elements.presetScope.onchange()
+  assert.equal(elements.libraryScope.selectedIndex,2)
+  assert.equal(writes.at(-1).type,'presetScope')
+  const dry={pickup:1,tone:2,amp:0,delayPreset:6,palmMute:17}
+  const strings={...dry}
+  recall(strings,true)
+  assert.equal(strings.palmMute,17)
+  assert.equal(strings.amp,7.2)
+  assert.equal(strings.pickup,4)
+  assert.equal(strings.tone,6.5)
+  assert.equal(strings.space.room,'Booth')
+  assert.equal(strings.delayPreset,0)
+  elements.libraryScope.selectedIndex=1
+  elements.libraryScope.onchange()
+  assert.equal(elements.presetScope.selectedIndex,1)
+  const amp={...dry}
+  recall(amp,true)
+  assert.equal(amp.amp,0)
+  assert.equal(amp.tone,2)
+  assert.equal(amp.delayPreset,0)
+  assert.equal(amp.space.amount,9)
+  recall({...dry})
+  assert.equal(elements.delayPreset.selectedIndex,6)
+  assert.equal(elements.space.room,'Dry')
 })
 
 test('Economy picking survives a sound bank round trip',()=>{
@@ -154,50 +307,108 @@ test('Economy picking survives a sound bank round trip',()=>{
   assert.equal(store.decode(store.encode([patch]))[0].stroke,'Economy')
 })
 
-test('VST factory voicings, player loops and One More Turn share a playable catalog',()=>{
+test('Crosscut lines move one voice per bar over the same Dorian collection',()=>{
+  const source=['src/engine.js','src/perform.js','native/repertoire.js'].map(read).join('\n')
+  const {scores,playerLoops}=Function(source+'\nreturn {scores,playerLoops}')()
+  const dorian=new Set([3,5,6,8,10,0,1]) // Eb F Gb Ab Bb C Db
+  const heard=new Set()
+  for(const [name,offset,strings] of [['Crosscut A',0,3],['Crosscut B',.5,4]]){
+    const [,tempo,bars,notes]=scores.find(row=>row[0]===name)
+    assert.deepEqual([tempo,bars,notes.length],[120,4,4])
+    assert.deepEqual(playerLoops[name],{player:7,mode:0})
+    notes.forEach(([at,duration,keys],i)=>{
+      assert.equal(at,8*i+offset)
+      assert.equal(at+duration,Math.min(at+8,32))
+      assert.equal(new Set(keys).size,strings)
+      const prev=notes[(i+3)%4][2]
+      const moves=keys.map((k,j)=>Math.abs(k-prev[j])).filter(Boolean)
+      assert.equal(moves.length,1)
+      assert.ok(moves[0]<=2)
+      for(const key of keys)heard.add(key%12)
+    })
+  }
+  assert.deepEqual(heard,dorian)
+})
+
+test('VST factory voicings, player loops and Full Tour share a playable catalog',()=>{
   const base=read('src/engine.js')+'\n'+read('src/perform.js')
   const old=Function(base+'\nreturn presetStore().factory')()
   const {bank,scores,loopSounds,tour,song,playerLoops}=Function(base+'\n'+read('native/repertoire.js')+
     '\nreturn {bank:presetStore(),scores,loopSounds,tour,song:tourSequence(48000),playerLoops}')()
   const names=bank.factory.map(s=>s.patch.name)
-  assert.deepEqual(names.slice(0,55),old.map(s=>s.patch.name))
-  assert.equal(names.length,59)
-  assert.equal(scores.length,13)
-  for(const {bank:group,baseIndex,patch} of bank.factory){
+  for(const {patch} of old)assert.ok(names.includes(patch.name))
+  assert.equal(new Set(names).size,64)
+  assert.deepEqual(names.slice(0,7),['Porch Light','Cut Wire','Iron Heel','After Hours','Angle Iron','Signal Flare','Endless Line'])
+  assert.equal(names.length,64)
+  assert.equal(bank.factory[0].bank,'Electric')
+  assert.equal(bank.factory.at(-1).bank,'Originals')
+  assert.equal(loopSounds['Open voicings'][0],'Porch Light')
+  assert.deepEqual(bank.factory.filter(s=>s.bank==='Bass').map(s=>s.patch.name),
+    ['Flatwound','Pick Bass','Upright','P Bass Drive'])
+  assert.deepEqual(bank.factory.filter(s=>s.bank==='Rhythm').map(s=>s.patch.name),
+    ['Dry Pulse','Clipped Funk','Woodblock','Octave Engine'])
+  for(const {patch} of bank.factory.filter(s=>s.bank==='Bass'))assert.equal(patch.octave,-1)
+  assert.equal(scores.length,17)
+  for(const {bank:group,patch} of bank.factory){
     const [restored]=bank.decode(bank.encode([{...patch,name:'My variation'}]))
     assert.equal(restored.pickup,patch.pickup)
     assert.equal(restored.tone,patch.tone)
-    for(const k of ['amp','palmMute','contactSounds','space']){
+    for(const k of ['amp','palmMute','contactSounds','space','phasePreset','phaseAmount','delayPreset','delayAmount']){
       assert.ok(Object.hasOwn(patch,k),patch.name+' missing '+k)
       assert.deepEqual(restored[k],patch[k])
     }
     if(['Workshop','Side modes'].includes(group)){
       assert.equal(patch.space.room,'Dry')
+      assert.equal(patch.phasePreset,0)
+      assert.equal(patch.delayPreset,0)
       assert.equal(patch.amp,0)
       assert.equal(patch.palmMute,0)
     }
-    if(group==='Electric')assert.equal(names[baseIndex],'Bare Wire')
   }
   for(const [name] of scores){
     assert.equal(loopSounds[name].length,3)
     for(const sound of loopSounds[name])assert.ok(names.includes(sound),sound)
   }
-  assert.equal(Object.keys(playerLoops).length,4)
+  assert.equal(Object.keys(playerLoops).length,8)
   const sections=song.events.filter(e=>e.type==='patch')
   assert.equal(sections.length,16)
-  assert.equal(tour.name,'One More Turn')
-  assert.equal(new Set(tour.sections.map(row=>row[5])).size,7)
+  assert.equal(tour.name,'Full Tour')
+  assert.equal(tour.listen.length,sections.length)
+  const groups=song.events.filter(e=>e.type==='on')
+  for(const {notes} of groups){
+    for(const {velocity} of notes)assert.ok(velocity>0&&velocity<=1)
+  }
+  const bells=groups.slice(-3)
+  assert.ok(bells.every(e=>e.notes.length===1))
+  assert.deepEqual(bells.map(({notes:[n]})=>[n.pitch,n.pin,n.harmonic]),[[50,2,2],[55,3,2],[59,4,3]])
+  assert.equal(groups.flatMap(e=>e.notes).filter(n=>n.harmonic).length,3)
+  const split=groups.filter(e=>e.at>=sections[12].at&&e.at<sections[13].at&&e.notes.length===2)
+  assert.deepEqual(split.map(e=>e.notes[1].velocity>=.85),[true,false,true,true])
+  assert.ok(split.every(e=>e.notes[0].velocity<e.notes[1].velocity))
+  assert.equal(new Set(tour.sections.map(row=>row[5])).size,8)
   assert.equal(sections[0].value.pickup,1)
-  assert.equal(sections[8].value.amp,8.4)
+  assert.equal(sections[8].value.amp,9.1)
+  const punk=groups.filter(e=>e.at>=sections[13].at&&e.at<sections[14].at)
+  assert.equal(punk.length,12)
+  const eighth=48000*30/112
+  for(const {at,notes} of punk){
+    const offset=(at-sections[13].at)/eighth
+    assert.ok(Math.abs(offset-Math.round(offset))*eighth<1)
+    assert.ok(notes.every(note=>note.velocity===.94))
+  }
+  assert.equal(sections[11].value.body,'Shared')
+  assert.ok(sections[11].value.mods.spacing.enabled)
   assert.equal(sections[11].value.amp,0)
   assert.ok(sections[15].value.tone<sections[0].value.tone)
   sections.forEach(({value},i)=>assert.equal(value.name,tour.sections[i][1]))
-  const mine={...bank.factory[57].patch,name:'Mine',amp:0,contactSounds:0,palmMute:43.5,
+  const mine={...bank.factory.find(s=>s.patch.name==='Iron Heel').patch,name:'Mine',amp:0,contactSounds:0,palmMute:43.5,
     space:{room:'Studio',amount:38},player:3,mode:1,economy:true,mpe:true,memberRange:12,volume:42,phrase:7}
+  Object.assign(mine,{phasePreset:4,phaseAmount:33,delayPreset:6,delayAmount:28})
   const [copy]=bank.decode(bank.encode([mine]))
+  for(const [id] of outputEffects)assert.equal(copy[id],mine[id])
   for(const key of ['player','mode','economy','mpe','memberRange','volume','phrase'])assert.ok(!(key in copy))
   for(const key of ['palmMute','contactSounds','amp','space'])assert.deepEqual(copy[key],mine[key])
-  for(const invalid of [{palmMute:101},{palmMute:-1},{contactSounds:.5},{contactSounds:3},
+  for(const invalid of [{phasePreset:.5},{phasePreset:5},{phaseAmount:101},{delayPreset:7},{delayAmount:-1},{palmMute:101},{palmMute:-1},{contactSounds:.5},{contactSounds:3},
     {space:null},{space:{room:'Vault',amount:12}},{space:{room:'Dry',amount:101}},{amp:11},{tone:-1},{tone:11},{pickup:7},{pickup:1.5}])
     assert.throws(()=>bank.normalize({...bank.factory[0].patch,...invalid}))
 })

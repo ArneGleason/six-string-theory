@@ -24,7 +24,9 @@ target_sources(SixStringTheory PRIVATE native/Plugin.cpp)
 if(APPLE OR WIN32)
     add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/Page.h"
         COMMAND "${NODE}" "${CMAKE_CURRENT_SOURCE_DIR}/native/page.mjs" "${CMAKE_CURRENT_BINARY_DIR}/Page.h"
-        DEPENDS native/page.mjs native/repertoire.js native/bridge.js native/player.html SixStrings.html src/engine.js src/editor.js src/perform.js
+        DEPENDS native/page.mjs native/panel.css native/panel.js src/dial.js native/repertoire.js native/bridge.js native/player.html native/output.html SixStrings.html src/engine.js src/editor.js src/perform.js
+                native/backlight.css native/performance.css
+                native/fonts/chakra-petch/ChakraPetch-SemiBold.ttf native/fonts/chakra-petch/OFL.txt
                 src/editor.css src/theory.css src/lessons.js src/theory.js VERBATIM)
     target_sources(SixStringTheory PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/Page.h")
     target_link_libraries(SixStringTheory PRIVATE juce::juce_gui_extra)

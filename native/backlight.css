@@ -1,0 +1,48 @@
+/* B · Recessed displays, warm gauge marks and coloured section lettering. */
+#instrument{
+  --mint:#8cebd5;--orange:#ffb769;
+  --edge:inset 0 1px #ffffff0b,inset 0 -1px #0004;
+  --well:inset 0 2px 5px #0005,0 1px #ffffff09
+}
+header{background:linear-gradient(178deg,#363e42,#232b2e);box-shadow:var(--edge)}
+.logo{color:#fff6e9;text-shadow:0 0 12px #ffcc9430}
+.logo svg{filter:drop-shadow(0 0 4px #ffac5470)}
+#playerStrip,#audition,#banks{box-shadow:var(--well)}
+#audition.playing{border-color:#806343}
+#audition.playing #play{box-shadow:0 0 9px #ffad604f,inset 0 1px #ffe8cc}
+#audition .progress i{box-shadow:0 0 5px var(--orange)}
+.neck{background:linear-gradient(180deg,#202c2f,#192225);box-shadow:var(--edge)}
+#board .track{background:linear-gradient(180deg,#111a1c,#142022 50%,#111a1c)}
+#board .track i{background:#354446}
+#board .track i.nut{background:#94afa9}
+#board .mark{box-shadow:0 0 6px #73eec655}
+#board .mark.hot{box-shadow:0 0 10px #ffb15980}
+#picking,#finger,#resonator,.setup{
+  background:linear-gradient(100deg,var(--tint),transparent 32%),linear-gradient(#252d30,#1b2225);
+  box-shadow:var(--edge)
+}
+#picking{--tint:#3dd2ac0d}
+#finger{--tint:#ff75a710}
+#resonator{--tint:#8db5fa10;--orange:#a7c7ea}
+.setup{--tint:#b5cbcb08}
+#instrument :is(.caption strong,.monitor strong,label[for=pickMode],label[for=damper],label[for=body]){
+  text-shadow:0 0 8px color-mix(in srgb,currentColor 31%,transparent)
+}
+.monitor{background:radial-gradient(ellipse at 45% 52%,#172a2e,#10191d 93%);box-shadow:inset 0 2px 8px #0005}
+#instrument :is(#playerStrip strong,#modeName,#lastNote,#scopeTag,#mapping,#dominant,.macro output,#toneValue,#ampValue){
+  text-shadow:0 0 7px color-mix(in srgb,currentColor 26%,transparent)
+}
+#instrument button[aria-pressed=true]{box-shadow:inset 0 1px #ffffff28,0 0 7px #ffad6020}
+#instrument :is(#quality,#octave) button[aria-pressed=true]{box-shadow:0 0 7px #74efd820,inset 0 1px #bfffff13}
+#dials{background:linear-gradient(180deg,#242c30,#1a2124);box-shadow:var(--edge)}
+.macro{--lamp:var(--orange)}
+.macro:last-child{--lamp:#c7adff}
+.macro .dial{background:radial-gradient(circle,transparent 47%,#0c1114 49%,#101619a8 54%,transparent 67%)}
+.macro .dial svg g path:last-child{stroke:var(--lamp);filter:drop-shadow(0 0 2px color-mix(in srgb,var(--lamp) 54%,transparent))}
+.macro .dial svg>path.illuminated{stroke:var(--lamp)}
+.macro .dial i{box-shadow:0 5px 10px #000b,inset 0 2px 1px #ffffff45,inset 0 -4px 3px #0009}
+.macro .dial i:before{background-image:linear-gradient(white,var(--lamp))}
+.macro output{color:var(--lamp)}
+.macro strong{color:#f7f3ea}
+.macro:has(.turning) strong{color:var(--mint)}
+footer{background:linear-gradient(#222b2f,#1a2124);box-shadow:var(--edge)}

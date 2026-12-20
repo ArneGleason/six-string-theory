@@ -21,6 +21,7 @@ juce::StringArray pickupNames() {
 
 class Instrument final : public juce::AudioProcessor {
     sst::Space space;
+    sst::Effects effects;
     sst::Engine engine;
     sst::Bridge bridge;
     using Keys=std::bitset<16*128>;
@@ -46,6 +47,7 @@ class Instrument final : public juce::AudioProcessor {
             // not begin gestures or send automation back to the host here.
             unsigned changed=0;
             for (size_t i=0;i<values.size();++i) {
+                if (!sst::recallParameter(owner->scope->getIndex(),sst::voiceIndices[i])) continue;
                 auto* p=owner->getParameters()[sst::voiceIndices[i]];
                 if (std::abs(p->getValue()-values[i])<1e-6f) continue;
                 p->setValue(values[i]);
@@ -66,15 +68,27 @@ class Instrument final : public juce::AudioProcessor {
     Float* point=param<Float>("point","Touch point offset",-96.f,96.f,0.f);
     Toggle* mpe=param<Toggle>("mpe","MPE (1-48 semitones)",false);
     Choice* player=param<Choice>("player","Player",juce::StringArray(sst::playerNames,int(std::size(sst::playerNames))),0);
-    Float* palm=param<Float>("palmMute","Palm Mute",0.f,100.f,0.f);
+    Float* palm=param<Float>("palmMute","Palm Mute",0.f,100.f,float(sst::sounds[0].palmMute));
     // Keep the existing host ID and index. Full retains the approved lift ceiling.
-    Choice* contacts=param<Choice>("fretLift","Contact Sounds",juce::StringArray{"Off","Half","Full"},2);
+    Choice* contacts=param<Choice>("fretLift","Contact Sounds",juce::StringArray{"Off","Half","Full"},sst::sounds[0].contactSounds);
     Choice* mode=param<Choice>("playerMode","Player Mode",juce::StringArray{"I","II","III"},0);
-    Float* tone=param<Float>("tone","Tone",0.f,10.f,5.f);
-    Choice* pickup=param<Choice>("pickup","Pickup",pickupNames(),0);
-    Float* amp=param<Float>("ampGain","Amp Gain",0.f,10.f,0.f);
-    Choice* room=param<Choice>("spaceRoom","Space Room",juce::StringArray{"Dry","Booth","Studio","Small Hall","Large Hall"},sst::sounds[0].room);
-    Float* wet=param<Float>("spaceAmount","Space Amount",0.f,100.f,float(sst::sounds[0].wet));
+    Float* tone=param<Float>("tone","Tone",0.f,10.f,float(sst::sounds[0].tone));
+    Choice* pickup=param<Choice>("pickup","Pickup",pickupNames(),sst::sounds[0].pickup);
+    Float* amp=param<Float>("ampGain","Amp Gain",0.f,10.f,float(sst::sounds[0].amp));
+    Choice* room=param<Choice>("spaceRoom","Room Type",juce::StringArray{"Dry","Booth","Studio","Small Hall","Large Hall"},sst::sounds[0].room);
+    Float* wet=param<Float>("spaceAmount","Room Amount",0.f,100.f,float(sst::sounds[0].wet));
+    sst::FxSettings fxValues() const {
+        sst::FxSettings settings;
+        for (size_t i=0;i<std::size(sst::fxFields);++i) {
+            const auto& f=sst::fxFields[i];
+            const double value=getParameters()[sst::fxStart+int(i)]->getValue()*f.high;
+            settings.*f.key=f.choices?std::round(value):value;
+        }
+        return settings;
+    }
+    Choice* scope=nullptr;
+    Choice* grind=nullptr;
+    Choice* groove=nullptr;
     struct Cycle {
         double next=INFINITY, period=0, start=0, bar=0;
     };
@@ -82,14 +96,19 @@ class Instrument final : public juce::AudioProcessor {
         if (auto* head=getPlayHead()) if (auto pos=head->getPosition()) {
             auto meter=pos->getTimeSignature().orFallback(juce::AudioPlayHead::TimeSignature{});
             if (!pos->getIsPlaying() && engine.hand.running) down.reset();
-            engine.setClock(pos->getIsPlaying(),pos->getBpm().orFallback(0.),
-                            pos->getPpqPosition().orFallback(NAN),
+            auto loop=pos->getLoopPoints();
+            double ppq=pos->getPpqPosition().orFallback(NAN);
+            // A loop landing exactly between blocks never visits advanceTo's
+            // in-block wrap. Distinguish it from a transport seek.
+            bool wrapped=pos->getIsLooping() && loop && engine.hand.synced &&
+                         ppq<engine.hand.beat && std::abs(ppq-loop->ppqStart)<.025 &&
+                         std::abs(engine.hand.beat-loop->ppqEnd)<.025;
+            engine.setClock(pos->getIsPlaying(),pos->getBpm().orFallback(0.),ppq,
                             pos->getPpqPositionOfLastBarStart().orFallback(0.),
-                            4.*meter.numerator/std::max(1,meter.denominator));
+                            4.*meter.numerator/std::max(1,meter.denominator),wrapped);
             // VST3 can supply one transport position for a block that
             // contains events on both sides of the loop boundary.
             const auto& h=engine.hand;
-            auto loop=pos->getLoopPoints();
             if (!engine.playerLoop() && h.synced && pos->getIsLooping() && loop) {
                 double start=loop->ppqStart, end=loop->ppqEnd;
                 double samples=engine.rate*60/h.bpm;
@@ -105,7 +124,20 @@ class Instrument final : public juce::AudioProcessor {
         return {};
     }
 public:
-    Instrument():AudioProcessor(BusesProperties().withOutput("Out",juce::AudioChannelSet::stereo(),true)) { sound->owner=this; }
+    Instrument():AudioProcessor(BusesProperties().withOutput("Out",juce::AudioChannelSet::stereo(),true)) {
+        for (auto& f:sst::fxFields) {
+            const auto home=sst::sounds[0].fx.*f.key;
+            if (f.choices) param<Choice>(f.id,f.label,juce::StringArray(f.choices,int(f.high)+1),int(home));
+            else param<Float>(f.id,f.label,0.f,100.f,float(home));
+        }
+        scope=param<Choice>("presetScope","Preset Load",juce::StringArray{"Full chain","Through amp","Sound only"},0);
+        jassert(scope->getParameterIndex()==sst::scopeIndex);
+        grind=param<Choice>("fretGrind","Fret Grind",juce::StringArray{"Off","Half","Full"},0);
+        jassert(grind->getParameterIndex()==sst::grindIndex);
+        groove=param<Choice>("groove","Groove",juce::StringArray{"Off","Half","Full"},2);
+        jassert(groove->getParameterIndex()==sst::grooveIndex);
+        sound->owner=this;
+    }
     const juce::String getName() const override { return JucePlugin_Name; }
     bool acceptsMidi() const override { return true; }
     bool producesMidi() const override { return false; }
@@ -114,7 +146,7 @@ public:
     bool isBusesLayoutSupported(const BusesLayout& b) const override {
         return b.getMainOutputChannelSet()==juce::AudioChannelSet::stereo() && b.getMainInputChannelSet().isDisabled();
     }
-    double getTailLengthSeconds() const override { return 12; }
+    double getTailLengthSeconds() const override { return 65; }
     int getNumPrograms() override { return 1; }
     int getCurrentProgram() override { return 0; }
     void setCurrentProgram(int) override {}
@@ -139,23 +171,23 @@ public:
         auto custom=engine.custom;
         int index=engine.customIndex;
         auto range=engine.memberRange;
-        bool firstKey=engine.firstKey;
         engine.stopTrack();
         bool whammy=engine.whammy,bypass=engine.bypassSide;
         engine.resetInPlace();
         engine.rate=rate;
         space.reset();
+        effects.reset();
+        engine.effects=&effects;
         engine.space=&space;
         engine.controls=settings;
         engine.run=run;
         engine.custom=custom;
         engine.customIndex=index;
         engine.memberRange=range;
-        engine.firstKey=firstKey;
         engine.whammy=whammy;
         engine.bypassSide=bypass;
     }
-    void prepareToPlay(double rate,int) override { space.prepare(rate); reset(); engine.rate=rate; }
+    void prepareToPlay(double rate,int) override { space.prepare(rate); effects.prepare(rate); reset(); engine.rate=rate; }
     void releaseResources() override { reset(); }
     void processBlock(juce::AudioBuffer<float>& audio,juce::MidiBuffer& midi) override {
         juce::ScopedNoDenormals guard;
@@ -172,7 +204,7 @@ public:
         const double contactMix=contacts->getIndex()*.5;
         engine.configure({sound->getIndex(),quality->getIndex()==1,touch->get(),mpe->get(),
                           level->get(),ring->get(),position->get(),feed->get(),width->get(),point->get(),side->get(),
-                          static_cast<sst::Player>(player->getIndex()),palm->get()*.01,contactMix*.5,mode->getIndex(),contactMix,tone->get(),pickup->getIndex(),amp->get()});
+                          static_cast<sst::Player>(player->getIndex()),palm->get()*.01,contactMix*.5,mode->getIndex(),contactMix,tone->get(),pickup->getIndex(),amp->get(),fxValues(),grind->getIndex()*.5,groove->getIndex()*.5});
         bridge.consume(engine);
         // Temporary sections have their own room. Restore the current host
         // settings even if Sound changed during the audition.
@@ -240,6 +272,7 @@ public:
     }
     void getStateInformation(juce::MemoryBlock& data) override {
         juce::XmlElement xml("SixStringTheory1");
+        xml.setAttribute("playerCount",int(std::size(sst::playerNames)));
         for (auto* p:getParameters()) xml.setAttribute(static_cast<juce::AudioProcessorParameterWithID*>(p)->paramID,p->getValue());
         {
             juce::ScopedLock lock(bridge.writers);
@@ -256,18 +289,26 @@ public:
         sst::Edit c;
         const bool hasEditorState=state["patch"].isObject() && state["slots"].size()==2;
         if (hasEditorState)
-            c=sst::editCommand(int(sst::bounded(state["index"],0,54)),state["patch"],state["space"]);
+            c=sst::editCommand(int(sst::bounded(state["index"],0,sst::soundCount-1)),state["patch"],state["space"]);
         // Without an editor there is no custom slot. Subsequent selections
         // of the same host index must still load its factory voicing.
         for (auto* p:getParameters()) {
             double v=xml->getDoubleAttribute(static_cast<juce::AudioProcessorParameterWithID*>(p)->paramID,
                                              (p==player || p==palm || p==contacts || p==mode)?0.f:
                                              p==room?c.room*.25:p==wet?c.amount:
-                                             (p==tone || p==pickup || p==amp)?p->getDefaultValue():p->getValue());
-            // Earlier previews saved six normalized choices. Preserve the
-            // musician by index when loading those snapshots.
-            if (p==player && !xml->hasAttribute("playerMode"))
-                v=std::round(v*5)/(std::size(sst::playerNames)-1);
+                                             p==tone?.5:(p==pickup || p==amp)?0.:
+                                             p->getParameterIndex()>=sst::fxStart?p->getDefaultValue():p->getValue());
+            // Projects saved before the effects were added open bypassed.
+            int field=p->getParameterIndex()-sst::fxStart;
+            if (field>=0 && field<int(std::size(sst::fxFields))) {
+                auto& f=sst::fxFields[field];
+                if (!xml->hasAttribute(f.id)) v=(sst::FxSettings{}.*f.key)/f.high;
+            }
+            // Older states predate the explicit choice count.
+            if (p==player) {
+                int count=xml->getIntAttribute("playerCount",xml->hasAttribute("playerMode")?7:6);
+                v=std::round(v*(count-1.))/(std::size(sst::playerNames)-1);
+            }
             if (std::isfinite(v)) p->setValueNotifyingHost(float(std::clamp(v,0.,1.)));
         }
         sound->refresh=0;
@@ -280,6 +321,7 @@ public:
             c.sound.pickup=pickup->getIndex();
             c.sound.tone=tone->get();
             c.sound.amp=amp->get();
+            c.sound.fx=fxValues();
             c.sound.contactSounds=contacts->getIndex();
             c.sound.palmMute=palm->get();
         }

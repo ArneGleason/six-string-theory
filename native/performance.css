@@ -1,0 +1,20 @@
+/* C · No free-running animation. String light comes from voice energy,
+   and the portrait responds only to attacks made by the performer. */
+@media(prefers-reduced-motion:no-preference){
+  #playerStrip svg{
+    box-shadow:0 0 0 1px #101617,0 0 0 2px color-mix(in srgb,var(--portrait) 42%,transparent);
+    transition:box-shadow .24s ease-out
+  }
+  #playerStrip.lit svg{
+    box-shadow:0 0 0 1px #101617,0 0 0 2px var(--portrait),0 0 12px color-mix(in srgb,var(--portrait) 64%,transparent);
+    transition-duration:.02s
+  }
+  #board .track:after{
+    content:"";position:absolute;inset:50% 0 auto;pointer-events:none;
+    height:var(--gauge);background:var(--wire);
+    box-shadow:0 0 5px 1px var(--wire);opacity:var(--energy,0);
+    transition:opacity .12s ease-out
+  }
+  #board .track:has(.mark.hot:not([hidden])):after{transition-duration:.024s}
+  #board .mark{transition:opacity .11s ease-out}
+}

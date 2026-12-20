@@ -32,7 +32,7 @@ static void chord(sst::Engine& e) {
     for (int k:{40,47,52,56,59,64}) e.midi(0x90,k,100);
 }
 static int sound(const char* name) {
-    for (int i=0;i<55;++i) if (!std::strcmp(sst::sounds[i].name,name)) return i;
+    for (int i=0;i<sst::soundCount;++i) if (!std::strcmp(sst::sounds[i].name,name)) return i;
     std::abort();
 }
 static void fretLift() {
@@ -142,6 +142,176 @@ static void contactSounds() {
         }
     }
 }
+static void fingerVibrato() {
+    using namespace sst;
+    Engine e;
+    float l[128],r[128];
+    auto play=[&](int n) {
+        while (n>0) {
+            int frames=std::min(n,128);
+            e.render(l,r,frames);
+            n-=frames;
+        }
+    };
+    // A single CC1 gesture must be able to relax one string while pushing
+    // another. Even a very shallow bend must stay above its original fret.
+    for (int steps:{16,256}) {
+        e={};
+        e.controls.sound=sound("Bare Wire");
+        e.controls.mpe=true;
+        e.on({69,2,.85,5});
+        e.on({62,3,.85,4});
+        play(1800);
+        e.midi(0xe1,steps%128,64+steps/128);
+        play(9600);
+        double held=e.voices[5].shiftNow;
+        check(held>0,"Member failed to bend");
+        e.midi(0xb0,1,127);
+        double relaxed=0,pushed=0;
+        for (int i=0;i<240;++i) {
+            play(113);
+            double hi=e.voices[5].shiftNow,lo=e.voices[4].shiftNow;
+            check(hi>=0 && hi<=held+.00001 && lo>=0,"Wrong direction for independent vibrato");
+            relaxed=std::max(relaxed,held-hi);
+            pushed=std::max(pushed,lo);
+        }
+        check(relaxed>.05 && pushed>.1,"Wheel did not engage both strings");
+        e.midi(0xb0,1,0);
+        play(11000);
+        check(std::abs(e.voices[5].shiftNow-held)<.00001 && !e.voices[4].shiftNow,"Wheel lost pitch on return");
+    }
+    // The wheel can take over an automatic bend without cancelling it.
+    for (bool wheel:{false,true}) {
+        e={};
+        e.controls.player=architect;
+        e.controls.mode=1;
+        e.on({70,1,.9,5});
+        play(15000);
+        if (wheel) e.midi(0xb0,1,100);
+        double lowest=2;
+        for (int i=0;i<65;++i) {
+            play(128);
+            double shift=e.voices[5].shiftNow;
+            check(shift>1.5 && shift<=2,"Split Bend lost its target or sharpened");
+            lowest=std::min(lowest,shift);
+        }
+        check(lowest<1.99,"No return vibrato on Split Bend");
+    }
+}
+
+static void fretGrind() {
+    sst::Engine e;
+    float l[128],r[128];
+    auto play=[&](int samples) {
+        while (samples>0) {
+            int n=std::min(samples,113);
+            e.render(l,r,n);
+            samples-=n;
+        }
+    };
+    auto start=[&](int key=69) {
+        e={};
+        e.controls.sound=sound("Bare Wire");
+        e.controls.fretGrind=1;
+        e.on({key,1,.85,5});
+    };
+    auto& a=e.voices[5];
+    // Isolate the primary harmonic. An upper-mode rub must not be the
+    // only reason a tail sounds louder, and pitch must stay identical.
+    for (double rate:{44100.,48000.,96000.}) for (bool economy:{false,true}) {
+        double previous=0,pitch=0;
+        for (double amount:{0.,.5,1.}) {
+            start();
+            e.rate=rate;
+            e.controls.economy=economy;
+            e.controls.fretGrind=amount;
+            e.midi(0xb0,1,110);
+            play(int(rate*1.4));
+            double power=sst::sq(a.q[0])+sst::sq(a.v[0]);
+            if (!amount) pitch=a.shiftNow;
+            check(a.shiftNow==pitch && (a.grind.impulse>0)==(amount>0),"Grind modulation or pitch");
+            check(power>previous && power<a.reference,"Grind sustain range");
+            previous=power;
+            e.off(69,1);
+            play(128);
+            check(!a.grind.impulse,"Grind on release");
+        }
+    }
+    start(64);
+    e.midi(0xb0,1,127);
+    play(9600);
+    check(!a.fret && !a.grind.impulse,"Grind on open string");
+    start();
+    play(1200);
+    e.midi(0xe0,0,96);
+    play(600);
+    check(a.shiftNow>0 && !a.grind.impulse,"Whammy created fret motion");
+    e={};
+    e.controls.sound=sound("Bare Wire");
+    e.controls.fretGrind=1;
+    e.controls.player=sst::romantic;
+    e.controls.mode=1;
+    e.on({69,1,.85,5});
+    play(4800);
+    check(!a.grind.impulse,"Grind before automatic vibrato");
+    play(22800);
+    check(a.grind.impulse>0,"No automatic vibrato contact");
+    e.midi(0xb0,64,127);
+    e.off(69,1);
+    play(128);
+    check(!a.grind.impulse,"Pedal retained finger contact");
+    e={};
+    e.controls.sound=sound("Bare Wire");
+    e.controls.fretGrind=1;
+    e.controls.mpe=true;
+    e.on({69,2,.85,5});
+    e.on({62,3,.85,4});
+    play(1800);
+    e.midi(0xe1,0,66);
+    play(480);
+    check(a.grind.impulse>0 && !e.voices[4].grind.impulse,"MPE grind leaked across strings");
+    play(9600);
+    check(!a.grind.impulse,"Stationary member bend still grinding");
+    e.midi(0xe1,0,64);
+    play(480);
+    check(a.grind.impulse>0,"Return bend did not excite string");
+    e.controls.fretGrind=0;
+    play(128);
+    check(!a.grind.impulse,"Grind bypass");
+    e={};
+    e.controls.sound=sound("Bare Wire");
+    e.controls.player=sst::architect;
+    e.controls.mode=1;
+    e.controls.fretGrind=1;
+    e.on({64,1,.8,4});
+    e.on({70,1,.9,5});
+    play(7200);
+    check(a.grind.impulse>0 && !e.voices[4].grind.impulse,"Split Bend contact routing");
+    play(9120); // At 340 ms the bend has settled and vibrato has not started.
+    check(!a.grind.impulse,"Split Bend stationary pressure");
+    play(4800);
+    check(a.grind.impulse>0,"No contact when vibrato starts on the held bend");
+    e={};
+    e.controls.sound=sound("Bare Wire");
+    e.controls.player=sst::architect;
+    e.controls.mode=2;
+    e.controls.fretGrind=1;
+    e.on({69,1,.8,5});
+    play(6000);
+    e.off(69,1);
+    e.on({76,1,.8,5});
+    play(2400);
+    check(a.shiftNow<-1 && !a.grind.impulse,"Slide mistaken for a sideways bend");
+    start();
+    e.midi(0xb0,1,127);
+    // Bare Wire has a ten-second natural decay even without movement.
+    // Hold the wheel well past that decay, checking the actual string.
+    play(48000*10);
+    double fading=sst::sq(a.q[0])+sst::sq(a.v[0]);
+    check(fading<a.reference*.001,"Unbounded grind sustain");
+    play(48000*20);
+    check(!a.grind.impulse && std::abs(l[0])<.00001,"Grind on an exhausted string");
+}
 static void tapContact() {
     // Isolate the impact from residual motion. Keep pitch and velocity fixed
     // so the spectrum can only change through the contact and fret geometry.
@@ -225,6 +395,38 @@ static void stylesAndFretting() {
         play(20000);
         check(!live(e),"Tap survived final release");
     }
+    // Unpinned host chords must select one string for the bend and
+    // leave the other string at written pitch, regardless of input order.
+    for (int velocity:{88,120}) {
+        e={}; e.controls.player=sst::architect; e.controls.mode=1;
+        e.midi(0x90,70,velocity); e.midi(0x90,64,velocity);
+        play(15000);
+        int held=0;
+        for (auto& a:e.voices) if (a.live()) {
+            ++held;
+            double expected=a.note.key==70?(velocity==120?2.:1.):0.;
+            check(std::abs(a.shiftNow-expected)<.001,"Independent string bend");
+        }
+        check(held==2,"Bend lost its anchor");
+        play(25000);
+        for (auto& a:e.voices) if (a.live())
+            check(std::abs(a.shiftNow)<.1,"String did not return to pitch");
+    }
+    e={}; e.controls.player=sst::architect; e.controls.mode=2;
+    note(69,T::pick,5);
+    e.on({76,1,.8,5});
+    play(128);
+    check(e.hand.strings[5].technique==T::slide && std::abs(e.voices[5].shiftNow+7)<.01,"Glide origin");
+    play(3500);
+    check(e.voices[5].shiftNow>-5 && e.voices[5].shiftNow< -2,"Glide travel");
+    play(4800);
+    check(std::abs(e.voices[5].shiftNow)<.01,"Glide destination");
+    e.off(76,1);
+    note(66,T::pick,5); // beyond the nine-fret reach
+    note(64,T::pick,5); // open strings have no finger to slide
+    note(70,T::pick,5);
+    play(2500);
+    note(72,T::pick,5); // the rest separates two phrases
     // The mode decides when the right hand joins the exact same line.
     for (int m=0;m<3;++m) {
         e={}; e.controls.player=sst::tapper; e.controls.mode=m;
@@ -249,7 +451,7 @@ static void stylesAndFretting() {
     e.on({67,1,.8,5}); play(6000);
     e.on({69,1,.8}); play(6000);
     check(e.hand.strings[e.hand.lastSingle].technique==T::pick && live(e)>=2,"Overlapping voices stolen");
-    for (int p=sst::driver;p<=sst::tapper;++p) {
+    for (int p=sst::driver;p<=sst::architect;++p) {
         double metrics[3]{};
         for (int m=0;m<3;++m) {
             e={}; e.controls.player=static_cast<sst::Player>(p); e.controls.mode=m;
@@ -272,6 +474,101 @@ static void stylesAndFretting() {
             check(!live(e),"Mode switch stuck note");
         }
         check(metrics[0]!=metrics[1] && metrics[0]!=metrics[2] && metrics[1]!=metrics[2],"Identical player modes");
+    }
+}
+static void grooveTiming() {
+    sst::Performance h;
+    h.synced=true;
+    for (double amount:{0.,.5,1.}) {
+        check(std::abs(h.pocket(sst::driver,.5,0,amount)-(.5+.060*amount))<1e-9,"Offbeat groove");
+        check(std::abs(h.pocket(sst::minimalist,2.,0,amount)-(2.+.052*amount))<1e-9,"Bar groove");
+        check(h.pocket(sst::driver,4.,0,amount)==4.,"Groove moved a downbeat");
+    }
+    h.synced=false;
+    check(h.pocket(sst::driver,.5,0,1)==.5,"Unsynced groove");
+
+    sst::Engine e;
+    e.controls.player=sst::driver;
+    e.setClock(true,120,0,0,4);
+    chord(e);
+    float l[128],r[128];
+    for (int i=0;i<64;++i) e.render(l,r,128);
+    check(e.serial==6 && std::abs(e.hand.next-.56)<1e-8,"Driver first beat");
+    auto c=e.controls;
+    for (double value:{.5,0.,1.}) {
+        c.groove=value;
+        e.configure(c);
+        check(e.serial==6 && e.hand.step==2 && std::abs(e.hand.next-(.5+.06*value))<1e-8,
+              "Groove change retriggered or lost a held chord");
+    }
+    e.startTrack(sst::tourIndex,1,1);
+    e.render(l,r,128);
+    check(e.grooveAmount()==.25,"Demo should start at Half over the lighter bass pocket");
+    e.tourOptions(false,1.);
+    check(e.grooveAmount()==.5 && !e.tourClick.enabled,"Tour groove or click did not switch");
+    e.stopTrack();
+    check(e.grooveAmount()==1,"Tour groove leaked");
+}
+
+static void driverGrips() {
+    // At 112 BPM the second rounded beat spans 25,715 samples.
+    // Rounding the interval to nearest instead retriggers the last sample.
+    {
+        sst::Engine e;
+        e.controls.player=sst::driver;
+        e.controls.mode=2;
+        e.controls.groove=0;
+        e.setClock(true,112,25714.*112/(60*48000),0,4);
+        chord(e);
+        float l[128],r[128];
+        for (int n=25715;n>0;n-=128) e.render(l,r,std::min(128,n));
+        check(e.serial==6+2+3+4,"Extra downstroke at a rounded release boundary");
+    }
+    // Use host MIDI, without any tour patches, pins or written accents.
+    for (int mode:{1,2}) for (int bpm:{112,180}) for (double groove:{0.,.5,1.}) {
+        sst::Engine e;
+        e.controls.player=sst::driver;
+        e.controls.mode=mode;
+        e.controls.groove=groove;
+        e.setClock(true,bpm,0,0,4);
+        chord(e);
+        int seen[6]{},width[8]{};
+        float l[128],r[128];
+        const double beatFrames=e.rate*60/bpm;
+        int length=int(std::round(2*beatFrames));
+        double firstPoint=0;
+        for (int frame=0;frame<length;) {
+            int n=std::min(128,length-frame);
+            e.render(l,r,n);
+            frame+=n;
+            for (int i=0;i<6;++i) {
+                auto& a=e.voices[i];
+                if (seen[i]==a.serial) continue;
+                seen[i]=a.serial;
+                int at=frame-a.age;
+                int step=int(std::round(4*at/beatFrames));
+                check(step>=0 && step<8,"Driver stroke outside two beats");
+                ++width[step];
+                if (mode==2) {
+                    check(!e.up,"Punk upstroke");
+                    if (!i) {
+                        double b=step*.25;
+                        double expected=b+.036*groove*sst::Performance::arch(b);
+                        check(std::abs(at-expected*beatFrames)<1.1,"Punk timing drift");
+                        if (!step) firstPoint=a.point;
+                        if (step==2) check(std::abs(a.point-firstPoint)>.001,"Static punk pick");
+                    }
+                }
+            }
+        }
+        constexpr int gallop[]={2,0,1,1,6,0,1,1};
+        constexpr int slow[]={6,2,3,3,6,2,3,4},fast[]={6,0,2,0,3,0,3,0};
+        const int* pattern=mode==1?gallop:bpm==112?slow:fast;
+        for (int k=0;k<8;++k) check(width[k]==pattern[k],"Held Driver grip pattern");
+        int end=e.serial;
+        for (int k:{40,47,52,56,59,64}) e.off(k,1);
+        for (int i=0;i<200;++i) e.render(l,r,128);
+        check(!live(e) && end==e.serial,"Stale Driver strokes after release");
     }
 }
 static void players() {
@@ -362,10 +659,17 @@ static void players() {
     e={};
     e.controls.player=sst::romantic;
     e.midi(0x90,67,96);
-    render(21000);
+    render(8000);
     double depth=0;
-    for (auto& a:e.voices) if (a.live()) depth=std::abs(a.shiftNow);
-    check(depth>.03,"Delayed solo vibrato missing");
+    // A single sample can coincide with the finger returning to rest.
+    for (int i=0;i<110;++i) {
+        render(128);
+        for (auto& a:e.voices) if (a.live()) {
+            check(a.shiftNow>=0,"Straight note dipped below its fret");
+            depth=std::max(depth,a.shiftNow);
+        }
+    }
+    check(depth>.12 && depth<=.35,"Delayed solo vibrato missing or too wide");
     e.setClock(true,120,0,0,4);
     chord(e);
     render(100);
@@ -440,6 +744,88 @@ static void pickupResponse() {
     }
 }
 
+static void crosscutChecks() {
+    // Even a two-string grip must have a playable target on every pulse.
+    for (int count=2;count<=6;++count) {
+        sst::Engine e;
+        e.controls.player=sst::architect;
+        e.setClock(true,120,0,0,4);
+        float l[128],r[128];
+        auto play=[&](int frames) {
+            while (frames>0) {
+                int n=std::min(frames,128);
+                e.render(l,r,n);
+                frames-=n;
+            }
+        };
+        constexpr int line[]={0,2,1,2,3,2,1};
+        int last=-1;
+        for (int j=0;j<32;++j) {
+            // Change fret each bar, without skipping or restarting a cycle.
+            if (j%8==0) for (int i=count-1;i>=0;--i) {
+                int key=e.mapper.open[i]+2+j/8;
+                if (j) e.off(key-1,1);
+                e.on({key,1,.85,i});
+            }
+            play(1);
+            check(e.serial==j+1 && e.up==bool(j%2),"Crosscut pulse or pick direction");
+            check(e.lastString>=0 && e.lastString<count && e.lastString!=last,"Crosscut string crossing");
+            if (count==4) check(e.lastString==line[j%7],"Crosscut restarted across grips");
+            last=e.lastString;
+            play(11999);
+            check(e.serial==j+1 && e.voices[last].release<0,"Crosscut early attack or gap");
+        }
+        for (int i=0;i<count;++i) e.off(e.mapper.open[i]+5,1);
+        play(24000);
+        check(!live(e) && e.serial==32,"Crosscut ignored release");
+        chord(e);
+        play(1);
+        check(e.serial==33 && !e.up && e.lastString==0,"Crosscut failed to reset after rest");
+    }
+}
+
+static void crosscutRotation() {
+    // Each pass advances by 32 mod 7 = four notes. Test both starting
+    // offsets through the first full realignment at bar 29.
+    for (int index:{-1,13,16}) {
+        bool audition=index>=0;
+        sst::Engine e;
+        e.controls.player=sst::architect;
+        if (audition) e.startTrack(index,-1,1);
+        else e.setClock(true,120,0,0,4);
+        const int offset=index==16?6000:0;
+        float l[127],r[127];
+        auto play=[&](int samples){
+            for (int n=0;n<samples;n+=127) e.render(l,r,std::min(127,samples-n));
+        };
+        for (int pass=0;pass<=7;++pass) {
+            if (!audition) {
+                if (pass) e.setClock(true,120,0,0,4,true);
+                chord(e);
+            }
+            play(offset);
+            for (int j=0;j<32;++j) {
+                int pick=32*pass+j;
+                check(e.serial==pick,"Crosscut early attack");
+                play(1);
+                check(e.serial==pick+1 && !e.dropped,"Crosscut missed a rotating attack");
+                check(e.hand.crossStep==pick%14 && e.up==bool(pick%2),"Crosscut phase lost");
+                play(11999-(j==31?offset:0));
+            }
+            check(e.serial==32*(pass+1),"Crosscut extra attack");
+        }
+        if (audition) e.startTrack(index,-1,2);
+        else {
+            e.setClock(false,120,0,0,4);
+            e.setClock(true,120,0,0,4);
+            chord(e);
+        }
+        play(offset);
+        e.render(l,r,1);
+        check(e.hand.crossStep==0,"Crosscut carried phase through a stop");
+    }
+}
+
 static void playerAuditions() {
     // Compare actual audio. Runs of single notes can have an identical
     // attack count even when the accents, gates and timing are different.
@@ -501,17 +887,19 @@ static void playerAuditions() {
     }
     for (int index=9;index<sst::tourIndex;++index) {
         sst::Engine e;
-        e.customIndex=0;
-        e.custom=sst::variations[index==9?2:index==10?0:3];
-        e.controls.pickup=e.custom.pickup;
-        e.controls.tone=e.custom.tone;
+        constexpr const char* auditionSounds[]={"Iron Heel","Porch Light","After Hours","After Hours",
+                                                "Angle Iron","Signal Flare","Endless Line","Angle Iron"};
+        static_assert(std::size(auditionSounds)==sst::tourIndex-9);
+        e.controls.sound=sound(auditionSounds[index-9]);
+        e.controls.pickup=e.selected().pickup;
+        e.controls.tone=e.selected().tone;
         e.startTrack(index,-1,1);
         const auto& track=sst::tracks[index];
-        int hits[4]{},seen[6]{},palmed=0;
+        int hits[5]{},seen[6]{},palmed=0;
         float l[128],r[128];
         for (int n=0;n<track.duration*e.rate;n+=128) {
             e.setClock(true,140,24,24,4);
-            e.render(l,r,128);
+            e.render(l,r,std::min(128,int(std::round(track.duration*e.rate))-n));
             check(e.hand.bpm==track.bpm,"Host tempo overrode audition");
             for (int i=0;i<6;++i) {
                 const auto& a=e.voices[i];
@@ -526,6 +914,8 @@ static void playerAuditions() {
         if (index==10) check(hits[0]>=60 && palmed>=12,"Missing alternating thumb");
         if (index==11) check(hits[1]>=8 && hits[2]>=8 && !hits[3],"Missing legato");
         if (index==12) check(hits[3]>=8 && hits[2]>hits[3],"Missing two-hand taps");
+        if (index==13 || index==16) check(hits[0]==32,"Crosscut must sound all four bars of eighths");
+        if (index==15) check(hits[4]>=10,"Glissando loop failed to connect");
         e.stopTrack();
         e.setClock(true,140,24,24,4);
         check(e.hand.bpm==140 && e.performer()==sst::asWritten,"Player leaked outside audition");
@@ -568,14 +958,58 @@ static void combo() {
     }
 }
 
+static void tourAccents() {
+    for (double rate:{44100.,48000.,96000.}) {
+        sst::TourClick click;
+        for (int section=0;section<16;++section) {
+            click.seek(section);
+            int64_t frame=std::llround(sst::tourSteps[section*64]*rate);
+            float l[128]{},r[128]{};
+            click.render(l,r,128,frame,rate,75);
+            check(l[0]==0 && l[5]!=0 && l[5]==r[5],"Tour click seek");
+            click.enabled=false;
+            click.render(l,r,128,frame+128,rate,75);
+            click.seek(section);
+            float quiet[128]{};
+            click.render(quiet,r,128,frame,rate,75);
+            for (float x:quiet) check(x==0,"Tour click mute");
+            click.enabled=true;
+        }
+        click.seek(15);
+        float l[128]{},r[128]{};
+        click.render(l,r,128,std::llround(sst::tourSteps[63*16]*rate),rate,75);
+        for (float x:l) check(x==0,"Click over final harmonics");
+    }
+    sst::Engine e;
+    e.startTrack(sst::tourIndex,15,0);
+    int bells=0;
+    float l[128],r[128];
+    while (e.track) {
+        e.render(l,r,128);
+        for (int i:{2,3,4}) {
+            auto& v=e.voices[i];
+            if (!v.note.harmonic || v.age<7200 || v.age>=7328) continue;
+            int h=i==4?3:2;
+            auto energy=[&](int j){return v.q[j]*v.q[j]+v.v[j]*v.v[j];};
+            check(v.fret==0 && v.note.harmonic==h && v.contact<.001 &&
+                  energy(h-1)>100*energy(0),"Touch did not isolate harmonic");
+            ++bells;
+        }
+    }
+    check(bells==3,"Missing touch harmonics");
+}
 static void tourPlayers() {
     sst::Engine e;
     e.controls.player=sst::minimalist;
     e.controls.mode=1;
     e.controls.amp=3;
     float l[128],r[128];
-    bool heard[7]{};
-    int taps=0,pulls=0,muted=0,seen[6]{};
+    bool heard[std::size(sst::playerNames)]{};
+    int taps=0,hammers=0,returns=0,pulls=0,muted=0,bends=0,seen[6]{};
+    int answers=0, pairs=0, punkStrokes=0, fusionNotes=0;
+    int64_t pairAttack=-1;
+    int fastNotes=0;
+    double wide=1,gentle=1;
     e.mapper.open[0]=33;
     e.startTrack(sst::tourIndex,0,4);
     while (e.track) {
@@ -588,18 +1022,67 @@ static void tourPlayers() {
         check(e.hand.bpm==112 && e.scene.amp==cue.sound.amp,"Tour clock or amp");
         for (int j=0;j<6;++j) {
             auto& a=e.voices[j];
+            if (a.note.fill!=sst::BendFill::none && a.live() && a.release<0) {
+                if (a.serial!=seen[j]) ++answers;
+                bool first=a.note.fill==sst::BendFill::wide;
+                check(e.part==0 && a.note.key==(first?51:46) && j==(first?1:0),"Wrong Dead Stop bend");
+                check(a.shiftNow>=0 && a.shiftNow<=1 && e.controls.fretGrind==0,"Bend overshoot or grind leaked");
+                if (a.age>e.rate*.11 && a.grind.impulse>0) {
+                    auto& low=first?wide:gentle;
+                    low=std::min(low,a.shiftNow);
+                }
+            }
             if (a.serial==seen[j]) continue;
             seen[j]=a.serial;
             auto technique=e.hand.strings[j].technique;
-            if (e.part==9 && technique==sst::Technique::tap) ++taps;
-            if (e.part==10 && technique==sst::Technique::pull) ++pulls;
+            if (e.part==9) {
+                // Bar 40 plays 32nds through beat three and holds beat four.
+                double start=sst::tourSteps[39*16],at=(e.frame-a.age)/e.rate;
+                if (at>=start-.001) {
+                    double step=(sst::tourSteps[39*16+1]-start)/2;
+                    check(std::abs(at-start-fastNotes*step)<.001,"Two hands double-time spacing");
+                    ++fastNotes;
+                }
+                if (technique==sst::Technique::tap) {
+                    check(a.note.key>=76,"Tapped the middle note instead of the long reach");
+                    ++taps;
+                }
+                if (technique==sst::Technique::hammer) ++hammers;
+                if (technique==sst::Technique::pull) ++returns;
+            }
+            if (e.part==5 && j>=3) {
+                // Bass pickups use the A and D strings. Every upper voice
+                // should arrive with its partner on the very same sample.
+                auto at=e.frame-a.age;
+                if (pairAttack<0) pairAttack=at;
+                else {
+                    check(pairAttack==at,"Double stop split into two attacks");
+                    ++pairs;
+                    pairAttack=-1;
+                }
+            }
+            if (e.part==10) {
+                ++fusionNotes;
+                if (technique==sst::Technique::pull) ++pulls;
+            }
+            if (e.part==13) {
+                check(!e.up,"Upstroke in All down");
+                if (j==1) ++punkStrokes; // All three power chords use string A.
+            }
             if (e.part==8 && a.palmPressure>.2) ++muted;
+            if (e.part==12 && !e.hand.strings[j].single && e.hand.strings[j].bendHeight>0) ++bends;
         }
         for (int n=0;n<128;++n) check(std::abs(l[n])<1 && std::abs(r[n])<1,"Tour output");
     }
+    check(answers==2 && std::abs(wide-.645)<.005 && std::abs(gentle-.842)<.005,
+          "Dead Stop half-step answers lost their vibrato or fret contact");
     check(e.mapper.open[0]==33,"Tour changed low string tuning");
     for (bool used:heard) check(used,"Tour skipped a player");
-    check(!e.dropped && taps>=10 && pulls>=4 && muted>=30,"Tour technique coverage");
+    check(fastNotes==25 && taps==18 && hammers>=12 && returns>=36,"Two hands lost its connected runs");
+    check(pairs==25 && pairAttack<0,"Double stops lost a pair");
+    check(fusionNotes>=48 && pulls>=8,"Half light lost its legato runs");
+    check(punkStrokes==62,"All down lost the double-time pulse");
+    check(!e.dropped && muted>=30 && bends==4,"Tour technique coverage");
     check(e.performer()==sst::minimalist && e.performanceMode()==1 && e.controls.amp==3,"Tour leaked settings");
 }
 
@@ -637,8 +1120,116 @@ static void toneResponse() {
         }
     }
 }
+static void editorActivity() {
+    sst::Engine e;
+    float l[128],r[128];
+    e.controls.player=sst::fingerpicker;
+    e.controls.mode=1;
+    e.midi(0x90,40,100);
+    e.midi(0x90,52,100);
+    e.midi(0x90,59,100);
+    check(e.activity.input && !e.activity.audition,"Live input indicator");
+    e.render(l,r,128);
+    e.activity={};
+    for(int i=0;i<240;++i) e.render(l,r,128);
+    check(e.activity.stroke && !e.activity.input && !e.activity.audition,"Player strokes are not MIDI input");
+    e.startTrack(0,-1,1);
+    e.render(l,r,128);
+    check(e.activity.audition && !e.activity.input,"Audition indicator");
+    e.midi(0x91,62,80);
+    check(e.activity.input && e.activity.audition,"Concurrent loop and note input");
+    e.activity={};
+    e.midi(0x91,62,0);
+    e.midi(0xb0,1,70);
+    check(!e.activity.input,"Releases and CCs must not light the input LED");
+}
+static void outputEffects() {
+    for (double sr:{44100.,48000.,96000.}) {
+        sst::Effects fx;
+        fx.prepare(sr);
+        const auto count=allocations;
+        sst::FxSettings p;
+        fx.set(p,120);
+        double l=.12,r=-.27;
+        fx.tick(l,r,true);
+        check(l==.12 && r==-.27 && !fx.active(),"Off must bypass both pedals exactly");
+        p.phasePreset=2;
+        fx.set(p,120);
+        double diff=0,width=0;
+        for (int i=0;i<int(sr);++i) {
+            if (i==int(sr/2)) { p.phasePreset=4; fx.set(p,120); }
+            double x=.2*std::sin(6.283185307179586*440*i/sr);
+            l=r=x;
+            fx.tick(l,r,true);
+            if (p.phasePreset==2) check(l==r,"Mono sweep changes stereo image");
+            diff+=std::abs(x-l);
+            width+=std::abs(l-r);
+        }
+        check(diff>sr*.01 && width>sr*.005,"Phaser sweep and stereo offset");
+        p={};
+        p.delayAmount=60;
+        for (int mode=1;mode<=6;++mode) {
+            fx.reset();
+            p.delayPreset=mode;
+            fx.set(p,120,true);
+            const double beats[]={0,1./6,.5,.75,.75,2./3,1};
+            int first=-1,second=-1;
+            for (int i=0;i<sr*1.3;++i) {
+                l=i==0?.2:0;r=0;
+                fx.tick(l,r,!i);
+                if (i>0 && std::abs(l)>.001 && first==-1) first=i;
+                if (i>0 && std::abs(r)>.001 && second==-1) second=i;
+                if (mode==3 && i) check(l==r,"Mono dotted echo");
+            }
+            check(std::abs(first-sr*.5*beats[mode])<2,"Synced first echo");
+            if (mode==4) check(std::abs(second-sr*.75)<2,"Dotted ping-pong timing");
+            if (mode==6) check(fx.active(),"Tape feedback tail");
+        }
+        // First quarter beat at 120, remaining half beat at 60.
+        fx.reset();
+        p.delayPreset=3;
+        fx.set(p,120,true);
+        int hit=-1;
+        for(int i=0;i<sr;++i) {
+            if (i==int(sr/8)) fx.set(p,60);
+            l=r=i==0?.2:0;
+            fx.tick(l,r,!i);
+            if (i>0 && std::abs(l)>.001 && hit<0) hit=i;
+        }
+        check(std::abs(hit-sr*.625)<2,"Delay lost beat across tempo change");
+        fx.reset();
+        for(int i=0;i<sr;++i) {
+            l=r=0;
+            fx.tick(l,r,false);
+            check(l==0 && r==0,"Old repeat after reset");
+        }
+        check(allocations==count,"Pedal allocation on audio thread");
+    }
+    sst::Effects fx;
+    fx.prepare(48000);
+    sst::Engine e;
+    e.effects=&fx;
+    e.controls.fx.delayPreset=3;
+    float left[128],right[128];
+    e.setClock(true,99,0,0,4);
+    check(e.effectTempo()==99,"Delay host tempo");
+    e.midi(0x90,60,100);
+    e.render(left,right,128);
+    check(fx.active(),"Missing engine effect");
+    e.midi(0xb0,120,0);
+    check(!fx.active(),"Mute all left a delay tail");
+    e.startTrack(0,-1,1);
+    e.setClock(true,99,0,0,4);
+    check(e.effectTempo()==sst::tracks[0].bpm,"Delay ignores host for internal loops");
+    e.startTrack(sst::tourIndex,15,2);
+    e.frame=std::llround((e.track->duration-.1)*e.rate);
+    check(e.effectTempo()>71 && e.effectTempo()<74,"Delay follows slowing tour");
+}
+
 int main() {
-    static_assert(std::size(sst::sounds)==55);
+    outputEffects();
+    editorActivity();
+    static_assert(std::size(sst::sounds)==64);
     float l[512],r[512];
     sst::Engine e;
     sst::Space room;
@@ -646,10 +1237,17 @@ int main() {
     auto initial=allocations;
     toneResponse();
     combo();
+    grooveTiming();
+    driverGrips();
+    tourAccents();
     tourPlayers();
     pickupResponse();
+    crosscutChecks();
+    crosscutRotation();
     playerAuditions();
     fretLift();
+    fingerVibrato();
+    fretGrind();
     palmMute();
     contactSounds();
     tapContact();
@@ -700,7 +1298,7 @@ int main() {
     for (int j=0;j<24;++j) e.render(l,r,512);
     check(live(e)==5,"Queued note cancelled");
     e.silence();
-    e.firstKey=true;
+    e.configure({sound("Cut Wire")});
     chord(e);
     e.render(l,r,128);
     check(live(e)==1,"First key bypasses gather delay");
@@ -732,7 +1330,7 @@ int main() {
     e.render(l,r,480);
     check(e.voices[2].release>=0,"Last note-off before loop");
 
-    for (double rate:{44100.,48000.,96000.}) for (int i=0;i<55;++i) for (bool eco:{false,true}) {
+    for (double rate:{44100.,48000.,96000.}) for (int i=0;i<sst::soundCount;++i) for (bool eco:{false,true}) {
         e={};
         e.rate=rate;
         e.configure({i,eco});

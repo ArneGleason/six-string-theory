@@ -20,7 +20,7 @@ for(const event of ['pointermove','pointerleave'])
 const vst=window.__JUCE__.backend
 let revision=0
 const sendNative=message=>vst.emitEvent('sst',{...message,revision})
-let bankDirty=false,recallPending=false
+let bankDirty=false,recallPending=false,presetPending=false
 const vstStorage={
   values:{},
   getItem(key){return this.values[key]??null},
@@ -58,18 +58,26 @@ function saveEditor(){
     const player=slots[active]
     if(showPreview&&lightsDirty)repaintEditor()
     const index=sounds.factory.findIndex(s=>s.patch.name===player.name)
-    if(!tourPatch&&index>=0)hostIndex=sounds.factory[index].baseIndex??index
+    if(!tourPatch&&index>=0)hostIndex=index
     edited={index:hostIndex,patch:structuredClone(player)}
     const controls=[hostIndex,economy,+$('volume').value,mpe]
     const changed=controls.map((v,i)=>v!==lastControls[i])
     lastControls=controls
     const recall=recallPending
-    recallPending=false
-    sendNative({type:'state',changed,recall,state:{index:hostIndex,patch:tourPatch?{...player,memberRange,touching:false}:livePatch(),volume:+$('volume').value,
+    const presetLoad=presetPending
+    recallPending=presetPending=false
+    sendNative({type:'state',changed,recall,presetLoad,state:{index:hostIndex,patch:tourPatch?{...player,memberRange,touching:false}:livePatch(),volume:+$('volume').value,
       economy,mpe,slots,active,previous,mine,phrase:$('phrase').value,open,space:beforeTourSpace??readSpace()}})
   })
 }
 let playerModes,displayedPlayer=-1,modeSlot=0
+// Audition controls last for the editor session. Never automate the
+// musician's host parameter or save the click into a sound.
+let hostGroove=2
+const tourSettings={click:true,groove:1}
+function updateTourSettings(){
+  if(tourPatch)sendNative({type:'tourSettings',run,...tourSettings})
+}
 function showPlayer(index,slot=modeSlot){
   modeSlot=slot
   const modes=$('playerMode')
@@ -85,7 +93,7 @@ function showPlayer(index,slot=modeSlot){
   const menu=$('player')
   menu.selectedIndex=index
   $('playerName').textContent=menu.value
-  $('playerStrip').style.setProperty('--portrait',['#a4b0b1','#ffad60','#87e1ca','#ffda83','#ffabbf','#c2a8ff','#ffcb78'][index])
+  $('playerStrip').style.setProperty('--portrait',['#a4b0b1','#ffad60','#87e1ca','#ffda83','#ffabbf','#c2a8ff','#ffcb78','#8ed5fc'][index])
   $('playerStrip').title=[
     'Use the original MIDI and picking settings',
     'Punchy downstrokes, lighter returns and a late eighth',
@@ -93,7 +101,8 @@ function showPlayer(index,slot=modeSlot){
     'Alternating thumb and fingers with a ringing top line',
     'Slow sweeps, economy picking and expressive vibrato',
     'Short, syncopated strokes and a muted finish',
-    'Hammer-ons, pull-offs and two-hand taps for wide reaches'
+    'Hammer-ons, pull-offs and two-hand taps for wide reaches',
+    'Crosscut for rolling eighths in groups of seven, Split Bend for one moving string, Glissando for connected leads'
   ][index]+' · Host MIDI'
   Array.from($('portraits').children).forEach((g,i)=>g.style.display=i===index?'':'none')
 }
@@ -125,11 +134,35 @@ function displayVoice(p){
   if(!palmDragging)showPalm(p.palmMute)
   showContacts(p.contactSounds)
   showSpace(p.space)
+  for(const [id,,home] of outputEffects)effectControls[id].show(p[id]??home)
 }
-function recallVoice(p){
+let presetScope=0
+function showScope(index){
+  presetScope=index
+  for(const id of ['presetScope','libraryScope']){
+    const menu=$(id)
+    menu.selectedIndex=index
+    menu.title=['Load the sound and its entire Output strip',
+      'Load through Amp. Keep Phaser, Delay and Room',
+      'Load the instrument. Keep Pickup, Tone, Amp, Phaser, Delay and Room'][index]
+    menu.onchange=()=>{
+      showScope(menu.selectedIndex)
+      sendNative({type:'presetScope',index:presetScope})
+    }
+  }
+}
+function recallVoice(p,presetLoad=false){
+  presetPending=presetLoad
+  if(presetLoad&&presetScope){
+    // Only the working copy changes. Saved patches and A/B stay complete.
+    p.space={...hostVoice.space}
+    for(const [id] of outputEffects)p[id]=hostVoice[id]
+    if(presetScope===2)for(const id of ['pickup','tone','amp'])p[id]=hostVoice[id]
+  }
   // Older banks lack some controls. Use predictable, dry defaults.
   hostVoice={pickup:p.pickup??0,tone:p.tone??5,amp:p.amp??0,palmMute:p.palmMute??0,
     contactSounds:p.contactSounds??2,space:p.space??{room:'Dry',amount:0}}
+  for(const [id,,home] of outputEffects)hostVoice[id]=p[id]??home
   Object.assign(p,hostVoice)
   displayVoice(hostVoice)
   // Send the complete patch and its host parameters together in saveEditor.
@@ -154,26 +187,16 @@ function setupVoiceDial(key,home){
     sendNative({type:key+'Value',value})
     if(!drag){saveEditor();showSound()}
   }
-  dial.onpointerdown=e=>{
-    if(e.button!==0||drag)return
-    dial.setPointerCapture(e.pointerId)
-    dial.focus()
-    drag={scene:tourPatch,id:e.pointerId,x:e.clientX,y:e.clientY,value}
+  bindDialDrag(dial,0,10,()=>value,v=>{
+    if(drag.scene===tourPatch)turn(v)
+  },()=>{
+    drag={scene:tourPatch}
     if(!tourPatch)sendNative({type:key+'Begin'})
-  }
-  dial.onpointermove=e=>{
-    const d=drag
-    if(!d||e.pointerId!==d.id||d.scene!==tourPatch)return
-    d.value=Math.max(0,Math.min(10,d.value+(d.y-e.clientY+e.clientX-d.x)/(e.shiftKey?64:14.4)))
-    d.x=e.clientX;d.y=e.clientY
-    turn(d.value)
-  }
-  dial.onlostpointercapture=dial.onblur=()=>{
-    if(!drag)return
+  },()=>{
     const scene=drag.scene
     drag=null
     if(!scene){sendNative({type:key+'End'});saveEditor();showSound()}
-  }
+  })
   dial.ondblclick=()=>turn(home)
   dial.onkeydown=e=>{
     const delta={ArrowUp:.1,ArrowRight:.1,ArrowLeft:-.1,ArrowDown:-.1,Home:-10,End:10}
@@ -183,18 +206,73 @@ function setupVoiceDial(key,home){
   }
   voiceDials[key]={show(v){if(!drag||drag.scene!==tourPatch)paint(v)},read(v){return drag?value:v}}
 }
+const effectControls={}
+function setupEffect([id,label,home,menu],index){
+  const node=$(id)
+  let drag=null
+  function show(value){
+    if(drag&&drag.scene===tourPatch)return
+    if(menu){
+      node.selectedIndex=value
+      node.nextElementSibling.disabled=!value
+    }else{
+      node.value=value
+      const text=node.disabled?'Off':Math.round(value)+'%'
+      node.nextElementSibling.textContent=text
+      node.setAttribute('aria-valuetext',text)
+    }
+  }
+  function edit(){
+    if(drag&&drag.scene!==tourPatch)return
+    const value=menu?node.selectedIndex:+node.value
+    current()[id]=value
+    if(menu){
+      show(value)
+      const slider=node.nextElementSibling
+      effectControls[slider.id].show(+slider.value)
+    }else{
+      node.nextElementSibling.textContent=value+'%'
+      node.setAttribute('aria-valuetext',value+'%')
+    }
+    if(tourPatch){patchChanged();return}
+    hostVoice[id]=value
+    sendNative({type:'fxValue',index,value})
+    if(!drag){saveEditor();showSound()}
+  }
+  effectControls[id]={show,read:v=>drag?hostVoice[id]:v}
+  if(menu){
+    node.replaceChildren(...menu.map(name=>new Option(name)))
+    node.onchange=edit
+    return
+  }
+  node.onpointerdown=e=>{
+    if(e.button!==0||drag)return
+    node.setPointerCapture(e.pointerId)
+    drag={scene:tourPatch}
+    if(!tourPatch)sendNative({type:'fxBegin',index})
+  }
+  node.onlostpointercapture=node.onblur=()=>{
+    if(!drag)return
+    const scene=drag.scene
+    drag=null
+    if(!scene){sendNative({type:'fxEnd',index});saveEditor();showSound()}
+  }
+  node.oninput=edit
+  node.ondblclick=()=>{node.value=home;edit()}
+}
 let palmDragging=false
 function showPalm(value){
   $('palmMute').value=value
   $('palmMuteValue').textContent=Math.round(value)+'%'
 }
-function showContacts(index){
-  Array.from($('contactSounds').children).forEach((button,i)=>button.setAttribute('aria-pressed',i===index))
+function showContacts(index,id='contactSounds'){
+  Array.from($(id).children).forEach((button,i)=>button.setAttribute('aria-pressed',i===index))
 }
 function setupTouchControls(pickups){
   document.querySelector('.pickMain').after($('touchControls').content)
   setupVoiceDial('tone',5)
   setupVoiceDial('amp',0)
+  outputEffects.forEach(setupEffect)
   const pickup=$('pickup')
   pickup.replaceChildren(...pickups.map(name=>new Option(name)))
   pickup.onchange=()=>{
@@ -231,6 +309,23 @@ function setupTouchControls(pickups){
     if(!palmDragging){saveEditor();showSound()}
   }
   slider.ondblclick=()=>{slider.value=slider.defaultValue;slider.oninput()}
+  $('tourClick').onclick=()=>{
+    tourSettings.click=!tourSettings.click
+    $('tourClick').setAttribute('aria-pressed',tourSettings.click)
+    updateTourSettings()
+  }
+  $('groove').onchange=()=>{
+    const index=$('groove').selectedIndex
+    if(tourPatch){tourSettings.groove=index;updateTourSettings();return}
+    hostGroove=index
+    sendNative({type:'groove',index})
+  }
+  Array.from($('fretGrind').children).forEach((button,index)=>{
+    button.onclick=()=>{
+      showContacts(index,'fretGrind')
+      sendNative({type:'fretGrind',index})
+    }
+  })
   Array.from($('contactSounds').children).forEach((button,index)=>{
     button.onclick=()=>{
       showContacts(index)
@@ -242,10 +337,17 @@ function setupTouchControls(pickups){
     }
   })
 }
-function syncHost([index,eco,level,mode,playerIndex,palm,contacts,slot,tone=5,pickup=0,amp=0,room=0,wet=0],saved){
+function syncHost([index,eco,level,mode,playerIndex,palm,contacts,slot,tone=5,pickup=0,amp=0,room=0,wet=0,...fx],saved){
+  showScope(fx[outputEffects.length]??0)
+  hostGroove=fx[outputEffects.length+2]??2
+  $('groove').selectedIndex=tourPatch?tourSettings.groove:hostGroove
+  showContacts(fx[outputEffects.length+1]??0,'fretGrind')
   hostVoice={pickup,tone:voiceDials.tone.read(tone),amp:voiceDials.amp.read(amp),
     palmMute:palmDragging?hostVoice.palmMute:palm,contactSounds:contacts,
     space:{room:rooms[room],amount:Math.round(wet)}}
+  outputEffects.forEach(([id,,home],i)=>{
+    hostVoice[id]=effectControls[id].read(Math.round(fx[i]??home))
+  })
   hostPlayer=playerIndex;hostMode=slot
   restoring=true
   try{
@@ -347,6 +449,7 @@ function pluginBackend(observer){
   })
   vst.addEventListener('frame',frame=>{
     if(playing&&frame.run!==run)return
+    showActivity(frame)
     if(playing&&!frame.running){
       playing=false;showPreview=true;leaveTour();transport();preview()
     }
@@ -361,7 +464,6 @@ function pluginBackend(observer){
     if(strings.some(Boolean))showPreview=false
     if(!strings.some(Boolean)){lastLightDraw=-Infinity;lightsDirty=true}
     const pan=frame.pan/100
-    const next=frame.cue===1?'Down':frame.cue===2?'Up':p.stroke==='Alternate'?(frame.up?'Down':'Up'):p.stroke
     const wheel=$('pitchWheel'),mod=$('modWheel')
     if(+wheel.value!==Math.round(1000*frame.wheel)&&!wheel.matches(':active'))wheel.value=Math.round(1000*frame.wheel)
     if(+mod.value!==Math.round(127*frame.vibrato)&&!mod.matches(':active'))mod.value=Math.round(127*frame.vibrato)
@@ -369,22 +471,41 @@ function pluginBackend(observer){
     observer({...frame,strings,writtenOpen:frame.open,open:frame.open.map(k=>k+transpose),
       pans:frame.open.map((_,i)=>pan+(.4*i-1)*frame.width*.01*(1-Math.abs(pan))),
       plate:{low:frame.low,levels:frame.mounts,spread:frame.spread},
-      cue:frame.cue?next:null,nextStroke:next,strum:frame.count?{count:frame.count,span:frame.span}:null,
+      cue:frame.cue===1?'Down':frame.cue===2?'Up':null,strum:frame.count?{count:frame.count,span:frame.span}:null,
       run:frame.run,tourPart:frame.part})
     lastDraw=-Infinity
     animate(performance.now())
   })
   return {
-    phraseLabel(title){
+    transport(playing,tour){
+      const group=$('audition')
+      group.classList.toggle('playing',playing)
+      group.classList.toggle('touring',tour)
+      group.querySelector('label').textContent=tour?'Tour':'Loop'
+      $('status').classList.toggle('audition',playing)
+    },
+    stringLight(track,a){
+      const energy=a?Math.tanh(5*a.level)*(.36+.64*Math.exp(-a.age*8)):0
+      const step=Math.round(12*energy)
+      if(track.lightStep===step)return
+      track.lightStep=step
+      track.style.setProperty('--energy',String(step/12))
+    },
+    panelScale:()=>instrumentScale,
+    status(title,running){
+      if(tourPatch)return tour.name+'\n'+tourPatch.name
+      if(!running)return 'Note input'
       const demo=playerLoops[title]
-      if(!demo&&displayedPlayer<=0)return title
+      const loop='Loop · '+title
+      if(!demo&&displayedPlayer<=0)return loop
       const player=displayedPlayer>0?displayedPlayer:demo.player
       const mode=displayedPlayer>0?modeSlot:demo.mode
-      return $('player').options[player].text+' · '+playerModes[player][mode]
+      return loop+'\n'+$('player').options[player].text+' · '+playerModes[player][mode]
     },
     recall:recallVoice,
     section(p){
       displayVoice(p??hostVoice)
+      $('groove').selectedIndex=p?tourSettings.groove:hostGroove
       const cue=p?tour.sections[tourIndex]:null
       showPlayer(cue?cue[5]:hostPlayer,cue?cue[6]:hostMode)
       $('playerStrip').inert=!!p
@@ -404,13 +525,17 @@ function pluginBackend(observer){
     lesson(chapter,time){sendNative(chapter==null?{type:'stop'}:{type:'guide',chapter,time})},
     async send(m){
       if(m.type==='patch')patchChanged()
-      else if(m.type==='start'||m.type==='stop'){noteIds.clear();sendNative(m)}
+      else if(m.type==='start'||m.type==='stop'){
+        noteIds.clear()
+        sendNative(m.type==='start'&&m.part!=null?{...m,...tourSettings}:m)
+      }
       else if(m.type==='on'||m.type==='off')noteEvent(m)
       else sendNative(m)
     }
   }
 }
 window.addEventListener('load',()=>{
+  setupPanel()
   // Keep changing pixels separate from the surrounding gradients and shadows.
   for(const el of document.querySelectorAll('.dial canvas,#volume,#wave,#spectrum,#mounts')){
     el.style.transform='translateZ(0)'

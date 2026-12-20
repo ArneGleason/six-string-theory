@@ -16,21 +16,15 @@
 #playerStrip select{position:absolute;inset:0;opacity:0;width:100%;height:100%}
 #playerStrip:focus-within,#playerStrip:hover{border-color:var(--portrait)}
 #playerStrip label:focus-within{outline:1px solid var(--mint)}
-#picking .touchRow{gap:10px;margin-top:9px}
+#picking .touchRow{gap:10px;margin-top:9px;flex-wrap:wrap}
+#picking .touchRow .grooveChoice{display:flex;align-items:center;gap:6px}
+#picking #groove{min-width:64px;padding-inline:4px}
 #picking .touchRow .row{gap:7px;flex:1}
 #picking .touchRow .contactChoice{flex:0 0 auto;gap:10px}
-#picking .touchRow .electronics{flex:0 0 auto;gap:7px}
-#picking .electronics select{width:164px}
-@media(max-width:920px){
-  #picking .touchRow{flex-wrap:wrap;row-gap:3px}
-  #picking .touchRow .electronics{flex:1 0 100%;gap:18px}
-  #picking .electronics select{width:auto;flex:1}
-}
-#picking .touchRow .toneField{flex:0 0 auto;gap:5px}
 #tone,#amp{width:40px;--angle:0deg}
 #tone i,#amp i{border-width:1px;box-shadow:0 2px 4px #0009,inset 0 1px 1px #ffffff45}
 #tone i:before,#amp i:before{background-size:2px 38%;background-position:center 8%}
-#picking #contactSounds button{min-width:41px;padding-inline:6px}
+#picking .contactChoice button{min-width:41px;padding-inline:6px}
 #picking .touchRow input{flex:1;width:0;min-width:60px}
 #picking .touchRow output{min-width:4ch;text-align:right}
 @media(max-width:865px){.transport{gap:7px}.transport #phrase{width:135px}.transport .output{font-size:0;gap:0}.transport #volume{width:66px}}
@@ -51,32 +45,17 @@
         <button type="button" aria-pressed="true">Full</button>
       </div>
     </div>
-    <div class="row electronics">
-      <label for="pickup">Pickup</label>
-      <select id="pickup" title="Original keeps the former sound. Choose a coil type and position to read the vibrating strings."></select>
-      <div class="row toneField" title="Turn down for warmth or up for bite. Double-click for neutral. Shift-drag for fine control.">
-        <span>Tone</span>
-        <div id="tone" class="dial" role="slider" tabindex="0" aria-label="Tone" aria-valuemin="0" aria-valuemax="10" aria-valuenow="5">
-          <svg viewBox="0 0 40 40" fill="none" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-            <path stroke="var(--orange)" d="M8 32 A17 17 0 0 1 16 3.5"/>
-            <path stroke="var(--mint)" d="M24 3.5 A17 17 0 0 1 32 32"/>
-            <path stroke="currentColor" d="M20 1.5V5"/>
-          </svg><i></i>
-        </div>
-        <output id="toneValue" for="tone">5.0</output>
-      </div>
-      <div class="row toneField" title="Amp gain · Off bypasses the combo. Turn up for breakup. Output sets the final volume. Double-click for Off.">
-        <span>Amp</span>
-        <div id="amp" class="dial" role="slider" tabindex="0" aria-label="Amp gain" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0">
-          <svg viewBox="0 0 40 40" fill="none" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-            <path stroke="var(--mint)" d="M8 32 A17 17 0 0 1 16 3.5"/>
-            <path stroke="var(--orange)" d="M20 3 A17 17 0 0 1 37 20"/>
-            <path stroke="#ff8674" d="M36.5 24 A17 17 0 0 1 32 32"/>
-          </svg><i></i>
-        </div>
-        <output id="ampValue" for="amp">Off</output>
+    <div class="row contactChoice" title="Adds sustain and fret texture during player or mod-wheel vibrato and individual string bends. Independent of Contact Sounds and presets.">
+      <span id="grindLabel">Fret Grind</span>
+      <div class="joined" id="fretGrind" role="group" aria-labelledby="grindLabel">
+        <button type="button" aria-pressed="true">Off</button>
+        <button type="button" aria-pressed="false">Half</button>
+        <button type="button" aria-pressed="false">Full</button>
       </div>
     </div>
+    <label class="grooveChoice" title="Scale player swing and bar timing. Off keeps picking, dynamics and articulation. Independent of sound presets.">
+      Groove <select id="groove"><option>Off</option><option>Half</option><option selected>Full</option></select>
+    </label>
   </div>
 </template>
 <div id="playerStrip" role="group" aria-label="MIDI player">
@@ -111,6 +90,10 @@
       <g>
         <path d="M3 31Q6 22 5 14Q7 4 17 4L14 1L27 5L24 8L31 10L26 13L27 17L30 20L27 21L25 26L20 27L27 33H6Z"/>
         <path fill="currentColor" d="M4 14L27 10L27 13L4 17ZM11 17L8 28L13 20L12 28L16 17ZM20 16L26 15L23 18Z"/>
+      </g>
+      <g>
+        <path d="M5 32l7-6-5-7 1-9 7-7h10l4 4-5 2 3 5-1 2 4 5-4 1-2 5-5-1 8 6z"/>
+        <path fill="currentColor" d="M7 14l21-2v3l-3 3h-6l-3-3-9 2zm5 9 5-4-2 6 3 6z"/>
       </g>
     </g>
   </svg>

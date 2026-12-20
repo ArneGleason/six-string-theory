@@ -3,7 +3,8 @@ import {execFileSync} from 'node:child_process'
 import assert from 'node:assert/strict'
 const code=['engine','perform'].map(n=>
   readFileSync(new URL('../src/'+n+'.js',import.meta.url),'utf8')).join('\n')
-const {factory,Instrument}=Function(code+';return {factory:presetStore().factory,...sixStringModel()}')()
+const vst=readFileSync(new URL('repertoire.js',import.meta.url),'utf8')
+const {factory,Instrument}=Function(code+'\n'+vst+';return {factory:presetStore().factory,...sixStringModel()}')()
 const [host,bundle]=process.argv.slice(2)
 const file='sst-audit-'+process.pid+'.raw'
 let data,names

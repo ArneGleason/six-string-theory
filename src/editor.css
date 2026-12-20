@@ -40,7 +40,6 @@ label[for=pickMode],label[for=damper],#strumOptions>span:first-child{min-width:5
 .bias span{font-size:17px;color:var(--muted)}
 #balance{flex:1;width:0;min-width:65px;background:linear-gradient(var(--muted),var(--muted)) center/1px 100% no-repeat}
 #accent{min-width:65px}
-#cues .upcoming:not([aria-pressed=true]){color:var(--mint);border-color:var(--mint);background:#1d3431}
 .cue>span:last-child{color:var(--muted);font:11px var(--mono);cursor:help}
 @media(max-width:890px){.pickMain,#strumOptions{column-gap:10px}#strumOptions>span:first-child{margin-right:0}.cue>span:last-child{display:none}#gap{width:75px}}
 @media(max-width:800px){#picking{padding-inline:10px}.bias{order:3;flex:1 0 100%}}
@@ -405,6 +404,9 @@ button:disabled{opacity:.5;cursor:default}
   #suggestions{flex-wrap:wrap;gap:4px}
   #trySounds{flex:1;flex-wrap:wrap}
   #suggestions button{padding-inline:6px;font-size:11px}
+}
+/* The preset dialog always follows the viewport, even in a scaled editor. */
+@media screen and (max-width:745px){
   .libGrid{grid-template-columns:148px minmax(0,1fr)}
   #bankList{padding:6px}#bankList button{padding:8px 6px;font-size:12px}
   #libInfo{order:6;min-width:100%}

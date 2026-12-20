@@ -214,7 +214,7 @@ changed in 0157. The 0143 engine is included as a frozen test fixture.
 ## Preset banks
 
 Open **Banks** beside the sound name. Choose a bank or search across
-all 55 factory sounds and your own. Select a row to load it in the
+the 55 browser sounds or 64 VST sounds and your own. Select a row to load it in the
 active A/B slot. Use Play in the browser to compare while the current
 phrase loops. **Done** keeps your choice. The arrows beside the sound
 selector step through that bank. **Return** restores the starting sound,
@@ -304,8 +304,8 @@ and MIDI device remain independent.
     of the original force and the other gets 50%. Double-click for even.
     Try **Open voicings** with Strum on. Each chord counts as one stroke.
     Use **Whole chord** for a strict sweep on live keyboard chords.
-14. **Next** outlines the upcoming direction. Click a direction to
-    cue it once (orange) or click again to cancel. Alternate resumes
+14. Under **Next**, click **Down** or **Up** to cue one stroke. The button
+    stays orange until you play it or click again to cancel. Alternate resumes
     with the opposite direction. Fixed Down or Up returns to that setting.
     Each built-in loop starts down in Alternate unless a cue is waiting.
     For Bitwig, route both notes and stepped MIDI CC 20 pulses to a MIDI

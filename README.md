@@ -3,37 +3,60 @@
 <h3 align="center">
   <a href="https://raw.githubusercontent.com/ArneGleason/six-string-theory/76b331b83bc50ba212d0b05694b58b4a15e77adc/Six-String-Theory-Player-Timing-Windows-x64.zip">Download VST3 for Windows (x64)</a>
   &nbsp; · &nbsp;
-  <a href="https://raw.githubusercontent.com/ArneGleason/six-string-theory/3e0de613507c75ad2cfa3aedbcce22968fa9edac/Six-String-Theory-Player-Timing-macOS-arm64.zip">Download VST3 for Mac (Apple silicon)</a>
+  <a href="https://raw.githubusercontent.com/ArneGleason/six-string-theory/46ddf106c0f8fcaeba2e8ee05c030559a5be0a1f/Six-String-Theory-Full-Tour-macOS-arm64.zip">Download VST3 for Mac (Apple silicon)</a>
 </h3>
 
 <p align="center">
-  Player timing preview for Windows and Mac &nbsp;·&nbsp; <a href="#vst3-plug-in">Installation instructions</a>
+  <a href="https://raw.githubusercontent.com/ArneGleason/six-string-theory/main/docs/audio/full-tour.mp3"><strong>▶ Hear Full Tour</strong> (2:19)</a> &nbsp; · &nbsp;
+  <a href="#installation">Installation</a> &nbsp; · &nbsp;
+  <a href="#play-in-the-browser">Browser edition</a>
 </p>
+
+Draw a chord in your piano roll and choose who plays it. One held chord can become an alternating bass and melody, clipped funk sixteenths or a run of downstrokes. Six String Theory models six vibrating strings in real time, so each new attack meets a string that may still be ringing. No sample library to install.
+
+**Mac** has the new Full Tour preview shown below. **Windows** still has the Player Timing preview with six players, 59 sounds, 13 loops and the *One More Turn* demo. Both ZIPs include nine MIDI examples.
 
 <p align="center">
-  <strong>A physically modeled string synthesizer for the browser, Windows x64 and Apple Silicon Macs.</strong><br>
-  6 strings &nbsp;·&nbsp; MIDI &amp; MPE &nbsp;·&nbsp; Browser &amp; VST3
+  <img src="docs/images/full-tour.png" width="740" alt="Full Tour at bar 17. The Fingerpicker plays Travis Roll on Steel String. Four strings are ringing above the picking, body and output controls.">
 </p>
 
-<p align="center">
-  <a href="https://github.com/ArneGleason/six-string-theory/raw/refs/heads/main/docs/audio/switchback.mp3"><strong>▶ Hear Switchback</strong> (MP3, 2:30)</a>
-  &nbsp; · &nbsp; <a href="#play-your-first-chord-in-the-browser">Browser version</a>
-  &nbsp; · &nbsp; <a href="docs/listening-guide.md">Listening guide</a>
-</p>
+## Try one chord three ways
 
-Pluck a string twice. The second stroke meets a string that's already moving. Touch it halfway along its length and an octave rings out. Give it a little feedback and a light tap can grow into a sustained tone.
+1. Load **Electric → Porch Light**. Draw A2, E3, A3, C♯4 and E4 together for one bar. Loop it in 4/4 at 112 BPM, with your host transport running.
+2. Start **As written**. Switch to **The Fingerpicker → Travis Roll** and listen for the thumb underneath the treble notes. Try **The Funk Player → Sixteenth Pocket** for the gaps between accents.
+3. Pick **The Driver → Punk Drive** and load **Iron Heel**. Leave the MIDI alone. Automate **Player** and **Player Mode** to bring the other players back for the verse.
 
-<p align="center">
-  <img src="docs/images/string-choir.jpg" width="740" alt="String Choir playing a six-note chord. The fretboard shows each string and fret, with the string motion, partials and five sound controls below.">
-</p>
+![Porch Light playing incoming MIDI through The Fingerpicker, with the live fretboard showing how the notes fall across the strings.](docs/images/travis-roll.png)
 
-## VST3 plug-in
+The seven [players and their 21 modes](docs/player-personalities.md) also work on all 17 audition loops. Try The Minimalist for walking bass, The Romantic for legato, The Tapper for wide reaches and The Architect for split bends. **Groove** scales the timing shifts from Off to Half to Full while keeping the accents and playing pattern.
+
+## Two ways to explore inside the VST
+
+- **Full Tour** plays a 64-bar song. Jump to bar 9 for funk, 17 for Travis picking, 37 for two-hand tapping or 61 for the touch harmonics. Toggle **Click** for a percussion part. **Stop** restores your setup. **Keep sound** brings a favourite sound back to your own part.
+- **Guide**, at the top right, opens 11 animated chapters with sound. Start with **Damper** to see why a touch halfway along a ringing string leaves the octave. Try **Side modes** to hear how two nearby pitches make a single string shimmer.
+
+## Shape the sound
+
+| Try this | Listen for |
+| --- | --- |
+| **Banks** | 64 sounds in ten banks, from electric and acoustic guitars to glass and metal. Flatwound, Pick Bass, Upright and P Bass Drive play an octave below written pitch. |
+| **Fretboard and Picking** | Watch the mapper find a reachable shape or click a fret yourself. Set strum spread, stroke balance, up, down, alternate or economy picking. |
+| **Playing detail** | Change palm pressure, finger and fret contact, hammer-ons, pull-offs and tapping through the controls and player choices. Try Fret Grind with mod-wheel vibrato. |
+| **Motion and Partials** | Watch a pluck, strike or sustained note evolve. Shape force, position, ring, feedback, harmonic decay, compression and side modes. Compare Full and Economy quality. |
+| **Resonator and modulation** | Couple strings through a shared wood, plastic or metal body. Move a control with an LFO, then adjust pan and stereo width. |
+| **A/B and My sounds** | Copy A to B, change one thing and compare it on the same loop. Save your own sounds and export a JSON backup. |
+
+![The Output strip with a middle single coil, the combo amp, Funk Sweep phaser, delay bypassed and Booth room.](docs/images/output-stage.png)
+
+The output runs through **Pickup → Tone → Amp → Phaser → Delay → Room**. Try a neck single coil for a soft attack or push a bridge humbucker into the combo. Delay follows the host, audition loop or tour tempo.
+
+**Load** controls what changes when you browse. **Full chain** recalls everything in the strip. **Through amp** keeps your current effects. **Sound only** keeps the whole strip. Bypass effects first if you want to stay dry. Player, Groove, MIDI/MPE, quality and master level stay independent.
+
+## Installation
 
 <img src="docs/images/VST_Compatible_Logo_Steinberg.png" alt="VST Compatible" width="120">
 
-**Player timing preview.** Pick one of [six players](docs/player-personalities.md) and automate their playing style with Player and Player Mode. Try **The Fingerpicker → Travis Roll** with the included `Travis-One-Bar.mid`. Loop the whole bar from beat one to hear the picking pattern repeat. This build fixes dropped strokes at loop boundaries, late playback starts and same-sample retriggers without adding latency.
-
-Both downloads include the complete `Six String Theory.vst3` bundle and nine MIDI examples. Explore 59 sounds, 13 loops, pickup selection and a combo amp, or play **One More Turn** to hear the six players take turns. If you are upgrading from [RC1](https://github.com/ArneGleason/six-string-theory/releases/tag/v0.1.0-rc.1), back up your old bundle outside the plug-in scan folders and keep only one copy in your host. See [License](#license) for component terms.
+Close your host and extract the ZIP. Back up an older version outside the scan folders and keep only one copy installed. The new Mac **Sound** automation has 64 positions, so check older projects for preset changes.
 
 - **Windows x64.** Extract the Windows ZIP. With your host closed, copy the entire `Six String Theory.vst3` folder to `C:\Program Files\Common Files\VST3\`. Rescan and try it on an instrument track in a new project. This unsigned preview uses the [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) and [Microsoft Visual C++ v14 x64 runtime](https://aka.ms/vs/17/release/vc_redist.x64.exe). See the [Windows build and test notes](docs/vst3.md#windows-x64).
 - **Apple Silicon Mac.** Requires a native arm64 host on macOS 13 or later. This preview is ad hoc signed and unnotarized. macOS may block a downloaded copy. Leave security protections enabled.
@@ -43,67 +66,13 @@ Both downloads include the complete `Six String Theory.vst3` bundle and nine MID
 
 [Build guide](docs/vst3.md) · [Pitch, performance and audio tests](docs/vst3-parity.md)
 
-## Play your first chord in the browser
+## Play in the browser
+
+The standalone browser edition has its own [Switchback recording](docs/audio/switchback.mp3), sounds and guide. The player modes and Full Tour above are VST features.
 
 1. [Download the ZIP](https://github.com/ArneGleason/six-string-theory/archive/refs/heads/main.zip), extract it and open **SixStrings.html** in desktop Chrome. Keep the `src` folder beside it. No installation required.
 2. Press **▶** to hear *Across the Neck* strum the **Open voicings** loop. Choose **String Choir** under **Try with loop** to hear the same chords bloom into a slow chorus.
 3. Hold **A**, **D** and **G** together on your computer keyboard. With **Damper** set to **Manual**, tap **Z** while the chord rings. Try moving the pink touch point and playing it again.
-
-## Switchback · a 64-bar tour
-
-[Listen to the stereo recording](docs/audio/switchback.mp3) or press **▶ Preset tour** in the instrument. One three-note idea travels through 16 sections. The tempo picks up through the bass groove, eases back for the choir and slows into the final chord.
-
-![Switchback at bar 5. The thumb has just played B2 in amber while A3 and E4 continue ringing in mint.](docs/images/switchback.jpg)
-
-At bar 5, follow the thumb. It moves between the low strings while two higher voices keep ringing. The fretboard shows each new attack in amber and each held note in mint.
-
-| Time | Jump to | What to listen for |
-| --- | --- | --- |
-| 0:10 | **05 · Fingerstyle** | On Nylon Parlor, the bass keeps time while the tune slips between the beats. |
-| 0:19 | **09 · Low road** | Pick Bass takes the riff down an octave. The room goes dry. |
-| 1:03 | **29 · Wide open** | String Choir stretches the chords out in a small hall. |
-| 1:13 | **33 · Afterimage** | A moving fingertip changes which harmonics ring after each pluck. |
-| 2:10 | **57 · Last refrain** | The choir returns in a large hall, just before the closing strum brings you back up close. |
-
-Use the section menu to jump around. **Keep sound** takes the current patch into your active slot. Stop the tour to return to your original sound, phrase and room.
-
-## What happens after the pick leaves?
-
-### Touch a harmonic
-
-A fingertip damps the parts of the string that move under it. At the midpoint, the second harmonic already has a stationary point, so it keeps ringing. Move your finger to one third and the third harmonic comes through instead.
-
-![The Damper chapter shows the root, octave and third harmonic. The contact marker lines up with a stationary point on the third harmonic.](docs/images/harmonics.jpg)
-
-Open **Guide → 03 Damper** and compare **Free**, **Halfway** and **One third**. The guide plays the synth as it draws each example. To try it yourself, load **Harmonic Touch** with the **Held single** loop and switch between **½** and **⅓**.
-
-### Change the body while it rings
-
-In **Banks → In motion → Tide Pool**, six fibre strings share a wooden plate. As the mount points drift apart, the plate changes size and thickness. The strings drive the plate, and its motion feeds back into the strings.
-
-![Tide Pool shows the motion of a plucked string, its partials and six mounts on a shared wooden resonator. A sine oscillator moves the mounts at 0.16 Hz.](docs/images/tide-pool.jpg)
-
-Try **Same pitch** and watch the six amber dots. Switch the resonator from **Shared** to **Separate** to give each string its own plate. Listen to the decay as more notes join.
-
-### Turn a tap into a swell
-
-Choose **Feather Tap** with **Held single**. Keep **Feed** at 100% and try **Force** at 1%, then 80%. Listen for how long each attack takes to reach the same **Swell level**.
-
-### Give each string its own pulse
-
-Load **Six Currents** with **Open voicings**. Under **Side modes → Fine tune**, click the six bars beside **Spacing**. Click **On** to bypass the spread, then bring it back while the chord rings. The spacing between paired vibrations changes from string to string, so the notes pulse at different rates.
-
-For a different kind of movement, click the bars beside **On** to switch to a sine oscillator. **Amount** sets how far the control moves and **Speed** sets how fast. [Explore side modes and modulation](docs/listening-guide.md#upper-beats).
-
-## Play and save
-
-| Control | What it does |
-| --- | --- |
-| **A S D F G H J K** | Play C3 through C4. **W E T Y U** play the black keys. |
-| **Fretboard** | Click a fret to pick a specific string. For keyboard chords, the mapper looks for a reachable shape across the six strings. |
-| **Picking → Strum** | Gather notes played close together and sweep across the strings. Set the direction, stroke balance and time between strings. |
-| **A / B** | Compare two sounds against the same loop. **A → B** copies the current sound so you can change one detail at a time. |
-| **Banks → My sounds** | Save your edits. Export a JSON backup before switching computers, browsers or addresses. Import merges it into the current bank. |
 
 ### Connect a MIDI or MPE keyboard in Chrome
 
@@ -117,33 +86,7 @@ Open [Six String Theory on this computer](http://127.0.0.1:3188/) in Chrome. Exp
 
 Choose **MIDI** for a conventional keyboard or **MPE** for lower-zone per-note pitch bends. Match the per-note bend range to your controller. The mod wheel adds vibrato. [More about the wheels and string bends](docs/listening-guide.md#controllers).
 
-## Browser edition · 0163
-
-The browser edition runs from the checkout. [Browser release notes](CHANGELOG.md) · [Full listening guide](docs/listening-guide.md)
-
-<details>
-<summary><strong>Build a portable copy, run tests and explore the source</strong></summary>
-
-Run these commands from the project root with Node.js 24. No package installation is required.
-
-```sh
-node --test "test/*.mjs"
-node scripts/render.mjs
-```
-
-The renderer bundles the editor, styles and audio engine into **dist/SixStrings.html**. Package it with **dist/LICENSE**, **dist/LICENSE-SCOPE.md** and **dist/NOTICE**. The *One Pluck* study and its WAV comparison are separate outputs.
-
-| Location | Contents |
-| --- | --- |
-| [src/engine.js](src/engine.js) | String model, fretboard mapping, resonator and stereo room |
-| [src/perform.js](src/perform.js) | AudioWorklet bridge, preset banks, loops and Switchback score |
-| [src/editor.js](src/editor.js) | Live controls, MIDI handling and visualization |
-| [src/lessons.js](src/lessons.js) and [src/theory.js](src/theory.js) | Animated guide and sound examples |
-| [test](test) and [scripts](scripts) | Regression tests, local server, portable build and performance comparisons |
-
-Run `node scripts/benchmark.mjs` to compare Full and Economy. Add `--verify` to check fresh attacks and sustain against the bundled 0143 reference.
-
-</details>
+[Browser listening guide](docs/listening-guide.md) · [Browser release notes](CHANGELOG.md)
 
 ## License
 

@@ -8,23 +8,46 @@ The test of a player is whether you can recognize them when the part changes. So
 
 ## Try the VST3 preview
 
-Play [player-study.mid](audio/player-study.mid) from the host on the Steel String sound at 100 BPM. The player acts on incoming MIDI. All 13 loops follow the selected player and mode. One More Turn uses its own programmed player changes. The guide keeps its authored examples.
+Play [player-study.mid](audio/player-study.mid) from the host on the Steel String sound at 100 BPM. The player acts on incoming MIDI. All 17 loops follow the selected player and mode. Full Tour uses its own programmed player changes. The guide keeps its authored examples.
 
 Use the arrows or the top menu beside the portrait to choose **Player**. The lower menu sets **Player Mode**. The two stepped controls can be automated independently. Switching player keeps the mode slot. For instance, switching from The Driver to The Tapper in slot II changes Tight Chug to Fusion. On host MIDI, As written bypasses both the interpretation and the mode. Sound, A/B, Palm Mute and Contact Sounds retain their own settings.
 
-The Apple Silicon preview includes Player-Modes.mid. Try it on Steel String at 100 BPM. The full audition starts with ten seconds of As written, followed by each row below. Each mode gets ten seconds with the same four chords and the same lead line.
+**Groove** in Picking scales the player's swing and the way timing shifts across a bar. Full uses the player's timing, Half halves each offset and Off follows the incoming timing. All three keep the picking pattern, strum spread, accents and articulations. Try Half on a straight eighth-note bass line or Off when the clip already has swing. The control follows host automation and stays put when you change sounds. It needs a running beat clock for live input. The loops and Full Tour supply their own clock. In the song, Groove scales the amount written for each section.
+
+The Apple Silicon preview includes Player-Modes.mid. Try it on Steel String at 100 BPM. The original audition starts with ten seconds of As written and goes through The Tapper. The Architect has four dedicated loops in the Mac preview. Each mode gets ten seconds with the same four chords and the same lead line.
 
 | Player | Host value | Start | I · 0% | II · 50% | III · 100% |
 | --- | ---: | --- | --- | --- | --- |
 | As written | 0% | 0:00 | Mode off | — | — |
-| The Driver | 16.67% | 0:10 | Backbeat | Tight Chug | Punk Eighths |
-| The Minimalist | 33.33% | 0:40 | Call & Reply | Long Gaps | Walking Bass |
-| The Fingerpicker | 50% | 1:10 | Thumb & Treble | Travis Roll | Harp Ripple |
-| The Romantic | 66.67% | 1:40 | Slow Bloom | Singing Lead | Legato |
-| The Funk Player | 83.33% | 2:10 | Sixteenth Pocket | Scratch | Offbeat Stabs |
-| The Tapper | 100% | 2:40 | Wide Reach | Fusion | Metal |
+| The Driver | 14.29% | 0:10 | Backbeat | Tight Chug | Punk Drive |
+| The Minimalist | 28.57% | 0:40 | Call & Reply | Long Gaps | Walking Bass |
+| The Fingerpicker | 42.86% | 1:10 | Thumb & Treble | Travis Roll | Harp Ripple |
+| The Romantic | 57.14% | 1:40 | Slow Bloom | Singing Lead | Legato |
+| The Funk Player | 71.43% | 2:10 | Sixteenth Pocket | Scratch | Offbeat Stabs |
+| The Tapper | 85.71% | 2:40 | Wide Reach | Fusion | Metal |
+| The Architect | 100% | — | Crosscut | Split Bend | Glissando |
 
-**Older projects.** Saved player selections from both earlier previews load in slot I. Projects without a Player selection load As written. Check any existing Player automation lanes or modulators. Adding The Tapper changes the spacing from five equal intervals to six. The plug-in can migrate its own state but cannot rewrite the host’s automation.
+**Older projects.** Saved player selections migrate by index. Projects without a Player selection load As written. Check existing Player automation lanes or modulators. Adding The Architect changes the spacing from six equal intervals to seven. The plug-in cannot rewrite the host’s automation.
+
+## The Driver
+
+Try **Iron Heel** with Player set to The Driver. Hold E2 and B2 together on the piano roll. Add E3, G♯3 and B3 to hear the difference between a full stroke and a shallow one.
+
+- **Tight Chug** turns a low chord into a gallop when its lowest MIDI note is G2 (43) or lower. The two short returns hit only the lowest string. Higher chords keep the regular chug.
+- **Punk Drive** plays downstrokes in sixteenths through 120 BPM and eighths above 120 BPM. The player chooses the subdivision when you start the chord and keeps it through tempo changes until the next chord. The accents fall on the beat even if you write the strokes separately. Groove controls the push and pull between beats. With Groove off, the hand still varies stroke depth, pick position, edge and pressure.
+
+The pick also moves in Tight Chug and The Funk Player’s Sixteenth Pocket. These movements follow the beat and leave the preset controls unchanged.
+
+## The Architect
+
+Each mode works on incoming MIDI. For the demo, set Player to As written, choose a loop below and click its first suggested sound. Use Full chain to hear its complete voicing.
+
+- **Crosscut** picks one string per eighth note on a held chord. Hold at least three notes for a seven-note figure, or two for an alternating pair. Written single notes keep their timing. The figure carries across touching chords and loop wraps. It meets a 4/4 downbeat every seven bars and the start of a four-bar progression every 28 bars. Stop and restart to reset the figure.
+- **Crosscut A and B** each play a single E♭ Dorian line with Angle Iron’s clean neck single coil. Each shape changes just one note per bar. A rolls across three strings on the beat. B uses four higher strings and enters one sixteenth later. To pair them, send each score to its own instance of The Architect in Crosscut mode. Align both four-bar clips at beat one and keep the leading sixteenth of silence in B.
+- **Split Bend** bends one fretted note while its neighbours hold pitch. Try MIDI 64 and 70 together. The first note stays put as the second rises to 71, or to 72 at velocity 108 and above. Signal Flare adds a driven bridge humbucker and a centred dotted echo.
+- **Glissando** slides between touching single notes within nine frets on the same string. Open strings, longer rests and overlapping voices break the connection. Endless Line uses a neck humbucker, Tone 2.6, Amp 8.4, long sustain and quarter-note tape echoes.
+
+**Angle Iron.** The two slow cycles belong to the sound preset. Side modes at 168% with the Slow upper beat curve vary in spacing around 62% at 0.17 Hz. Pressure moves around 42% at 0.23 Hz. It raises the pitch a little more at higher frets and leaves open strings alone. Bypass Side modes to isolate the pressure movement. To hear just the moving upper partials, disable Pressure modulation and set Pressure to 17%. Neither the phaser nor the delay is active.
 
 ## Playing across a loop
 
@@ -52,15 +75,22 @@ For a two-hand tap the fingertip first strikes the length of string held by the 
 
 Choose **Open voicings** and try The Romantic, The Funk Player and The Fingerpicker on the same held chords. You can change the player or mode while the loop plays. A new player can join a held chord on the next pattern step. A single note keeps its expression until the next attack.
 
-**As written** plays the original nine scores directly and restores the featured performance on the four technique loops below. Every loop uses its own tempo. Stopping it returns timing to the host.
+**As written** plays the nine unstyled scores directly and restores the featured performance on the eight technique loops below. Every loop uses its own tempo. Stopping it returns timing to the host.
 
 | Loop | BPM | Featured player | Try this sound | Listen for |
 | --- | ---: | --- | --- | --- |
-| Tight Chug | 112 | The Driver, II | Iron Heel | Short bridge humbucker strokes on a held power chord |
-| Travis Roll | 98 | The Fingerpicker, II | Porch Light | Muted thumb underneath the treble line |
-| Legato | 92 | The Romantic, III | After Hours | Hammer-ons and pull-offs answering a picked note |
-| Fusion | 104 | The Tapper, II | After Hours | Wide reaches played with the second hand |
-| String crossing | 112 | Authored | Cut Wire | Bright single-coil bridge and alternating accents |
+| Open voicings | 88 | As written | Across the Neck | An E pedal under Em(add9), Fmaj9(♯11) and Cadd9, then B7sus4 to B7(♭9) |
+| String crossing | 112 | As written | Cut Wire | A high C colours B♭m9 and then G♭maj7(♯11) |
+| Tight Chug | 112 | The Driver, II | Iron Heel | The F♯ Phrygian half step between low F♯ and G power chords |
+| Travis Roll | 98 | The Fingerpicker, II | Porch Light | A6, D9/F♯, A6/E and E9 over a muted thumb |
+| Legato | 92 | The Romantic, III | After Hours | Touching notes in C♯ minor with a B♯ leading tone |
+| Fusion | 104 | The Tapper, II | After Hours | The tapping hand reaches for the major seventh and raised fourth in F Lydian |
+| Crosscut A | 120 | The Architect, I | Angle Iron | E♭, A♭ and D♭ open the seven-note figure in stacked fourths |
+| Split Bend | 96 | The Architect, II | Signal Flare | A held E under a rising and falling upper voice |
+| Glissando | 84 | The Architect, III | Endless Line | Continuous pitch motion through a connected lead |
+| Crosscut B | 120 | The Architect, I | Angle Iron | Two notes move between B♭ and high C, a sixteenth behind A |
+
+The other seven loops keep their reference parts. **Fingerstyle** retains the original E minor thumb pattern, **Bass steps** uses C minor pentatonic and **Seven against four** keeps its chromatic figure over E. **Held single**, **Same pitch**, **Side modes** and **Re-pick** keep their original notes so tone and attack comparisons stay repeatable.
 
 **Pickup** offers Original and three positions for each coil family. Original reads the string at 21% of its sounding length. The new models keep the sensing area fixed relative to the bridge. As a note moves up the neck, each partial crosses a different part of the field. The humbuckers average the signed motion under two rows. A resonant low-pass magnitude shapes each partial. These are voiced approximations with an 8 ms crossfade when switching on a held note.
 
@@ -68,23 +98,39 @@ Choose **Open voicings** and try The Romantic, The Funk Player and The Fingerpic
 
 ## What a sound remembers
 
-Switch from Iron Heel to Nylon Parlor while the same loop is playing. The bridge humbucker, gain of 7.2 and 14% palm pressure give way to an acoustic string, a bypassed amp and an open hand. The loop and player keep going.
+The **Load** menu on the panel and in Banks controls the next sound change. The host parameter **Preset Load** remembers the same choice per instance. Set it before changing Sound.
 
-All 59 sounds store Pickup, Tone, Amp, Palm Mute, Contact Sounds, Space Room and Space Amount alongside the string, body, picking and modulation settings. A/B, Return and My sounds recall these values too. The Workshop and Side modes comparisons share a dry signal path.
+| Load | Replaces | Keeps |
+| --- | --- | --- |
+| Full chain (default) | Instrument and entire Output strip | Global controls |
+| Through amp | Instrument, Pickup, Tone and Amp | Phaser, Delay and Room |
+| Sound only | Instrument, including Palm Mute and Contact Sounds | Entire Output strip |
+
+For external effects, switch Phaser and Delay off, set Room to Dry and choose Through amp. If you use your own amp as well, turn Amp off and choose Sound only. Saving a sound always captures the complete current setup. A/B, Return, Keep sound and project restore recall complete snapshots. Full Tour uses temporary settings.
+
+With Full chain, switch from Iron Heel to Nylon Parlor while the same loop is playing. The bridge humbucker, gain of 7.2 and 14% palm pressure give way to an acoustic string, a bypassed amp and an open hand. The loop and player keep going.
+
+All 64 sounds store Pickup, Tone, Amp, Palm Mute, Contact Sounds and the presets and amounts for Phaser, Delay and Room alongside the string, body, picking and modulation settings. A/B, Return and My sounds recall these values too. The Workshop and Side modes comparisons share a dry signal path.
 
 Player, Player Mode, MIDI/MPE, per-note range, Full/Economy quality, Output, the preview loop and host offsets stay independent. Economy picking is a stroke direction and does follow the sound.
 
-The host Sound lane keeps its 55 positions. The four Electric variations share Bare Wire’s host slot. Choose them in the editor and save your project to retain the variation. The most recently edited sound can override its slot. Space Room and Space Amount are also available to the host.
+The host Sound lane follows the order in Banks. All seven Electric sounds and all four Bass sounds have their own positions. New instances start on Porch Light. The most recently edited sound can override its slot. You can automate the three effects and their amounts independently.
 
-Old projects retain their saved parameter values and room. When loading an older bank entry, missing controls default to Original pickup, Tone 5, Amp off, Palm Mute 0%, Full contact and Dry.
+Sound automation from older 55-position builds can select different presets. When loading an older bank entry, missing controls default to Original pickup, Tone 5, Amp off, Palm Mute 0%, Full contact, Phaser off, Delay off and Dry.
 
-## Amp and One More Turn
+## Amp and Full Tour
 
-**Amp** is a single small combo with a fixed speaker and cabinet sound. The existing Tone knob shapes the signal before the amp. Space follows the cabinet. Use Output for the final volume. No external model or recording is required.
+**Amp** is a single small combo with a fixed speaker and cabinet sound. The existing Tone knob shapes the signal before the amp. Phaser, Delay and Room follow the cabinet in that order. Use Output for the final volume. No external model or recording is required.
 
 Start with Bare Wire, the bridge humbucker and Tone at 5. Play the same low E softly, then hard, followed by an open chord. At **1** you hear the clean cabinet sound. At **3.5** listen for grit on the stronger attacks. Try **6** for crunch or **9** for stronger compression and drive. The pickup, note velocity and number of strings affect where breakup starts. Double-click Amp or automate **Amp Gain** to **0** to bypass the whole combo. Saving your own sound includes its Amp setting, even when bypassed.
 
-**One More Turn** passes a syncopated riff between six players. Use the section menu to jump to Travis picking at bar 17, palm-muted eighths at 33, tapping at 37 or the higher reprise at 57. The last four bars slow down. The portrait and controls show each section’s temporary settings. Stop restores your previous setup. **Keep sound** copies the patch, electronics, contact, mute and room to the active slot. The featured player stays with the song.
+**Full Tour** passes a syncopated riff between seven players. Use the section menu to jump to Travis picking at bar 17, a palm-muted gallop at 33, tapping at 37, Split Bend at 49 or the higher reprise at 57. The last four bars slow down. The musical **Click** starts on. Toggle it in the section strip. It follows the score and leaves the last bar silent underneath three natural harmonics over low E. **Groove** starts at Half for the demo. The two audition settings stay with the open editor as you skip between sections and do not change the host’s Groove parameter. The portrait and controls show each section’s temporary settings. Stop restores your previous setup. **Keep sound** copies the patch, electronics, contact, mute and effects to the active slot. The featured player stays with the song.
+
+Hover over the section menu to see the genre and a listening cue. The demo score gives each string in a grip its own velocity where needed. The player then applies its normal stroke pattern. At bar 17, listen for the tune above the softer inner strings. At bar 21, As written lets the two notes of each double stop sound together. At bar 25, a longer strum rings under the octave answer. At bar 33, a low E gallop sets up the B♭–A answer. At bar 37, the fretting hand hammers the middle note and the other hand taps the high reach. The last bar of Two Hands doubles the subdivision for three beats, then lands on F♯. At bar 42, listen for six notes in the final beat of the fusion run. At bar 45, a high B rings over changing bass notes and a shared wooden body colours the glassy strings. At bar 53, All Down varies the pick position, edge and fret pressure. Punk Drive plays 62 downstrokes from twelve held chords. Try Keep sound and select The Driver in slot III to play that tone and style from MIDI.
+
+For a quick effects comparison, choose **Open voicings** and **The Fingerpicker · Travis Roll**. Start with Room set to Dry. Try Classic Four on a ringing chord, then turn Phaser off. Switch Delay between Dotted 1/8 Mono and Dotted 1/8 Stereo at the same amount to hear the echoes move from the centre to alternating sides. Digital Slap adds a short sixteenth-note triplet. Tape 1/4 repeats on the beat and loses brightness with each pass.
+
+In **Full Tour**, listen for Funk Sweep at bar 9, Digital Slap at 21, stereo dotted eighths at 29, Slow Drift phasing at 41 and the three touch harmonics in the last bar.
 
 ## Palm Mute and Contact Sounds
 
@@ -105,6 +151,22 @@ At 0% each player keeps their own palm movement. The Driver leans into repeated 
 Attack and release read the switch separately. The attack control reduces the upper partials at the pickup during the first 14 ms, leaving the underlying vibration intact. The release model only produces contact when a fretted string has enough movement to hit the receding fret. A held pedal delays release until the pedal lifts.
 
 Contact Sounds keeps the former Fret Lift parameter ID and position. Earlier continuous values and automation resolve to the nearest step. Projects predating Fret Lift load with Contact Sounds off. Palm Mute keeps its independent pressure control.
+
+## Finger vibrato
+
+In the VST, straight notes use **Push Up**. The finger adds tension and returns to the fretted pitch. On a raised note, **Relax & Return** releases some of the bend and comes back up to the target. The available bend limits how far the finger can relax. A slide changes fret position and leaves no bend to release.
+
+The player or mod wheel starts a separate gesture on each string. Rate sets the usual speed and Depth sets the maximum excursion at full wheel. Timing, width and the point of greatest pressure vary with each movement. Try holding two fretted notes on separate MPE channels, raising one pitch and adding CC1 on channel 1. The two notes move in opposite directions.
+
+In **Dead Stop**, listen for the wide D♯ to E in bar 2 and the gentler A♯ to B in bar 4. Both bend a half step and use Full Fret Grind just for those notes. The double stops stay straight.
+
+## Fret Grind
+
+Under **Picking**, set **Fret Grind** to **Half** and hold a fretted note with **The Romantic → Singing Lead**. Compare the end of the note at Off, Half and Full. Or choose **As written** and raise the mod wheel. A wider or faster vibrato produces more fret texture. The pitch curve stays the same.
+
+As a finger moves sideways, the model slows some of the decay in the first three harmonics and feeds irregular impulses into higher harmonics. The amount follows movement, pressure and remaining string energy. Split Bend and MPE member bends affect only the moving string. The contact dies away when a bend stops moving. Open strings, longitudinal slides and the global whammy bar add no grind.
+
+Fret Grind has its own automatable parameter, with Off, Half and Full at 0%, 50% and 100%. It defaults to Off and stays with the project across player and sound changes. **Contact Sounds** still sets attack and release texture independently.
 
 ## Original listening study
 

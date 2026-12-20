@@ -1,0 +1,44 @@
+<section id="outputStage" aria-label="Output stage">
+  <div class="electronics">
+    <strong>Output</strong>
+    <div class="fxRow">
+      <div class="pickupField"><label for="pickup">Pickup</label>
+      <select id="pickup" title="Original keeps the former sound. Choose a coil type and position to read the vibrating strings."></select></div>
+      <div class="row toneField" title="Turn down for warmth or up for bite. Double-click for neutral. Shift-drag for fine control.">
+        <span>Tone</span>
+        <div id="tone" class="dial" role="slider" tabindex="0" aria-label="Tone" aria-valuemin="0" aria-valuemax="10" aria-valuenow="5">
+          <svg viewBox="0 0 40 40" fill="none" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path stroke="var(--orange)" d="M8 32 A17 17 0 0 1 16 3.5"/>
+            <path stroke="var(--mint)" d="M24 3.5 A17 17 0 0 1 32 32"/>
+            <path stroke="currentColor" d="M20 1.5V5"/>
+          </svg><i></i>
+        </div>
+        <output id="toneValue" for="tone">5.0</output>
+      </div>
+      <div class="row toneField" title="Amp gain · Off bypasses the combo. Turn up for breakup. Output sets the final volume. Double-click for Off.">
+        <span>Amp</span>
+        <div id="amp" class="dial" role="slider" tabindex="0" aria-label="Amp gain" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0">
+          <svg viewBox="0 0 40 40" fill="none" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path stroke="var(--mint)" d="M8 32 A17 17 0 0 1 16 3.5"/>
+            <path stroke="var(--orange)" d="M20 3 A17 17 0 0 1 37 20"/>
+            <path stroke="#ff8674" d="M36.5 24 A17 17 0 0 1 32 32"/>
+          </svg><i></i>
+        </div>
+        <output id="ampValue" for="amp">Off</output>
+      </div>
+    </div>
+  </div>
+  <div id="phaser" class="row pedal">
+    <label for="phasePreset">Phaser</label>
+    <select id="phasePreset" title="Four-stage sweep from slow mono to wide stereo"></select>
+    <input id="phaseAmount" type="range" min="0" max="100" value="70" aria-label="Phaser amount" title="Phaser amount · Double-click to reset">
+    <output for="phaseAmount">Off</output>
+  </div>
+  <div id="echo" class="row pedal">
+    <label for="delayPreset">Delay</label>
+    <select id="delayPreset" title="Uses the loop tempo or the host tempo for incoming notes"></select>
+    <input id="delayAmount" type="range" min="0" max="100" value="32" aria-label="Delay amount" title="Delay amount · Double-click to reset">
+    <output for="delayAmount">Off</output>
+  </div>
+  <!-- room -->
+</section>

@@ -14,6 +14,9 @@ inline var displayFrame(const Engine& e) {
     var frame(obj);
     obj->setProperty("rate",e.rate);
     obj->setProperty("running",e.track!=nullptr);
+    obj->setProperty("inputHit",e.activity.input);
+    obj->setProperty("auditionHit",e.activity.audition);
+    obj->setProperty("playerHit",e.activity.stroke);
     obj->setProperty("elapsed",e.frame/e.rate);
     obj->setProperty("progress",e.track?e.frame/e.rate/e.track->duration:0);
     obj->setProperty("part",e.part);
@@ -21,7 +24,6 @@ inline var displayFrame(const Engine& e) {
     obj->setProperty("position",e.mapper.position);
     obj->setProperty("dropped",e.dropped);
     obj->setProperty("cue",e.cue);
-    obj->setProperty("up",e.up);
     obj->setProperty("count",e.lastCount);
     obj->setProperty("span",e.lastSpan);
     obj->setProperty("low",e.plate.low);
@@ -105,15 +107,28 @@ class Editor final : public AudioProcessorEditor, private Timer {
         p->setValueNotifyingHost(value);
         p->endChangeGesture();
     }
+    bool fxDragging[std::size(fxFields)]{};
     var status() {
-        return Array<var>{roundToInt(param(0)->getValue()*54),param(1)->getValue()>.5f,
+        Array<var> values{roundToInt(param(0)->getValue()*(soundCount-1)),param(1)->getValue()>.5f,
                           param(2)->getValue()*100,param(10)->getValue()>.5f,
                           roundToInt(param(11)->getValue()*(std::size(playerNames)-1)),
                           param(12)->getValue()*100,roundToInt(param(13)->getValue()*2),roundToInt(param(14)->getValue()*2),
                           param(15)->getValue()*10,roundToInt(param(16)->getValue()*(std::size(pickups)-1)),param(17)->getValue()*10,
                           roundToInt(param(18)->getValue()*4),param(19)->getValue()*100};
+        for (size_t i=0;i<std::size(fxFields);++i) {
+            const auto& f=fxFields[i];
+            values.add(param(fxStart+int(i))->getValue()*f.high);
+        }
+        values.add(roundToInt(param(scopeIndex)->getValue()*2));
+        values.add(roundToInt(param(grindIndex)->getValue()*2));
+        values.add(roundToInt(param(grooveIndex)->getValue()*2));
+        return values;
     }
     void endGestures() {
+        for (size_t i=0;i<std::size(fxFields);++i) {
+            if (fxDragging[i]) param(fxStart+int(i))->endChangeGesture();
+            fxDragging[i]=false;
+        }
         if (ampDragging) param(17)->endChangeGesture();
         ampDragging=false;
         if (toneDragging) param(15)->endChangeGesture();
@@ -150,10 +165,31 @@ class Editor final : public AudioProcessorEditor, private Timer {
             return;
         }
         if (int(data["revision"])!=bridge.revision.load()) return;
-        if (type.startsWith("palm") || type.startsWith("tone") || type.startsWith("amp")) {
-            bool isTone=type.startsWith("tone"),isAmp=type.startsWith("amp");
-            int index=isAmp?17:isTone?15:12;
-            bool& dragging=isAmp?ampDragging:isTone?toneDragging:palmDragging;
+        if (type=="editorSize") {
+            // Resize only on an explicit choice. Incoming notes, preset
+            // changes and browser layout events never resize the DAW view.
+            int maxW=1500,maxH=1300;
+            if (auto* screen=Desktop::getInstance().getDisplays().getDisplayForRect(getScreenBounds())) {
+                maxW=std::clamp(screen->userArea.getWidth()-40,680,maxW);
+                maxH=std::clamp(screen->userArea.getHeight()-110,520,maxH);
+            }
+            double height=bounded(data["height"],600,2000);
+            double scale=bounded(data["percent"],0,130)/100.;
+            if (!scale) scale=std::min(maxW/926.,maxH/height);
+            int w=std::clamp(roundToInt(926*scale),680,maxW);
+            setSize(w,std::clamp(int(std::ceil(height*w/926.)),520,maxH));
+            return;
+        }
+        if (type.startsWith("palm") || type.startsWith("tone") || type.startsWith("amp") || type.startsWith("fx")) {
+            int index=type.startsWith("amp")?17:type.startsWith("tone")?15:12;
+            double high=index==12?100:10;
+            if (type.startsWith("fx")) {
+                int i=data["index"];
+                if (i<0 || i>=int(std::size(fxFields))) return;
+                index=fxStart+i;
+                high=fxFields[i].high;
+            }
+            bool& dragging=index>=fxStart?fxDragging[index-fxStart]:index==17?ampDragging:index==15?toneDragging:palmDragging;
             if (type.endsWith("Begin")) {
                 if (!dragging) param(index)->beginChangeGesture();
                 dragging=true;
@@ -162,8 +198,7 @@ class Editor final : public AudioProcessorEditor, private Timer {
                 dragging=false;
                 last.clear();
             } else if (type.endsWith("Value")) {
-                double maximum=isTone || isAmp?10:100;
-                float value=float(bounded(data["value"],0,maximum)/maximum);
+                float value=float(bounded(data["value"],0,high)/high);
                 if (dragging) param(index)->setValueNotifyingHost(value);
                 else change(index,value);
             }
@@ -181,6 +216,18 @@ class Editor final : public AudioProcessorEditor, private Timer {
         }
         if (type=="contactSounds") {
             change(13,float(bounded(data["index"],0,2))*.5f);
+            return;
+        }
+        if (type=="groove") {
+            change(grooveIndex,float(bounded(data["index"],0,2))*.5f);
+            return;
+        }
+        if (type=="fretGrind") {
+            change(grindIndex,float(bounded(data["index"],0,2))*.5f);
+            return;
+        }
+        if (type=="presetScope") {
+            change(scopeIndex,float(bounded(data["index"],0,2))*.5f);
             return;
         }
         if (type=="playerMode") {
@@ -217,9 +264,11 @@ class Editor final : public AudioProcessorEditor, private Timer {
             postCurrent(guide);
             return;
         }
-        if (type=="start") {
+        if (type=="start" || type=="tourSettings") {
             Command start;
-            start.kind=Command::start;
+            start.kind=type=="start"?Command::start:Command::tourSettings;
+            start.click=bool(data.getProperty("click",true));
+            start.groove=bounded(data.getProperty("groove",1),0,2)*.5;
             start.section=int(bounded(data.getProperty("part",-1),-1,15));
             start.index=start.section>=0?tourIndex:int(bounded(data["index"],0,tourIndex-1));
             start.run=int(data["run"]);
@@ -229,7 +278,7 @@ class Editor final : public AudioProcessorEditor, private Timer {
         }
         if (type=="state" || type=="controls") {
             auto state=data["state"];
-            int index=int(bounded(state["index"],0,54));
+            int index=int(bounded(state["index"],0,soundCount-1));
             if (bool(data["changed"][1])) change(1,bool(state["economy"])?1:0);
             if (bool(data["changed"][2])) change(2,float(bounded(state["volume"],0,100)*.01));
             if (bool(data["changed"][3])) change(10,bool(state["mpe"])?1:0);
@@ -242,9 +291,11 @@ class Editor final : public AudioProcessorEditor, private Timer {
                 bridge.post(edit);
                 if (bool(data["recall"])) {
                     const auto values=voiceValues(edit.sound);
-                    for (size_t i=0;i<values.size();++i) change(voiceIndices[i],values[i]);
+                    int scope=bool(data["presetLoad"])?roundToInt(param(scopeIndex)->getValue()*2):0;
+                    for (size_t i=0;i<values.size();++i)
+                        if (recallParameter(scope,voiceIndices[i])) change(voiceIndices[i],values[i]);
                 }
-                if (bool(data["changed"][0])) change(0,index/54.f);
+                if (bool(data["changed"][0])) change(0,float(index)/(soundCount-1));
             }
             processor.updateHostDisplay(AudioProcessorListener::ChangeDetails().withNonParameterStateChanged(true));
             return;
@@ -289,7 +340,7 @@ class Editor final : public AudioProcessorEditor, private Timer {
             cue=e.cue;
             bend=e.wheels[0];
             vibrato=e.wheel;
-            if (e.part<16 && (live || !idle || moved))
+            if (e.part<16 && (live || !idle || moved || e.activity.input || e.activity.audition || e.activity.stroke))
                 browser->emitEventIfBrowserIsVisible("frame",displayFrame(e));
             idle=!live;
         }
@@ -347,7 +398,9 @@ public:
         int height=972;
         if (auto* display=Desktop::getInstance().getDisplays().getPrimaryDisplay())
             height=std::min(height,std::max(520,display->userArea.getHeight()-110));
-        setSize(926,height);
+        // Open at a useful scale on laptop displays, leaving room for
+        // the host title bar. Extra detail rows can still scroll.
+        setSize(std::max(695,roundToInt(926.*height/972.)),height);
         browser->goToURL(Browser::getResourceProviderRoot());
         startTimerHz(30);
     }

@@ -1,4 +1,12 @@
 #help{border-radius:6px;color:var(--mint)}
+/* Paint only. Rise for 0.5s, hold for 4s, then fade for 1.75s. */
+@media(prefers-reduced-motion:no-preference){
+  #help{animation:guideWelcome 6.25s ease-in-out .55s}
+  @keyframes guideWelcome{
+    0%,100%{box-shadow:0 1px 2px #0004,inset 0 0 0 transparent}
+    8%,72%{color:#e4fff8;border-color:var(--mint);box-shadow:0 0 10px 1px #80ecd872,inset 0 0 12px #80ecd832}
+  }
+}
 #theory{padding:0;width:min(900px,96vw);max-width:100%;max-height:96dvh;box-shadow:0 22px 80px #000b}
 .lessonHead{padding:12px 18px;border-bottom:1px solid #41484b;background:linear-gradient(#343b3d,#2c3133)}
 #theoryTitle{font-size:18px;letter-spacing:-.5px;color:#f7f2e8}

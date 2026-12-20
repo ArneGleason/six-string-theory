@@ -38,23 +38,19 @@ function remember(){
   try{sessionStorage.setItem(memory,JSON.stringify({slots,previous,active,open,phrase:$('phrase').value,hideTry:$('trySounds').hidden,
     mpe,memberRange:+$('memberRange').value,space,spaceAmount}))}catch{}
 }
+// Down and Up show only an explicit one-shot cue, never automatic picking.
 let armed=null
-let upcoming=null
-function showStroke(next,cue){
-  if(next===upcoming&&cue===armed)return
-  upcoming=next
+function showCue(cue){
+  if(cue===armed)return
   armed=cue
-  for(const button of $('cues').children){
-    const direction=button.dataset.pick
-    button.classList.toggle('upcoming',direction===next)
-    button.setAttribute('aria-pressed',direction===cue)
-  }
+  for(const button of $('cues').children)
+    button.setAttribute('aria-pressed',button.dataset.pick===cue)
 }
 const backend=(window.pluginBackend??browserBackend)(snapshot=>{
   if(snapshot.error){if(tourPatch)stop();$('status').textContent=snapshot.error;return}
   if(playing&&snapshot.run!==run)return
   if(tourPatch&&snapshot.finishedTour){stop();return}
-  showStroke(snapshot.nextStroke,snapshot.cue)
+  showCue(snapshot.cue)
   if(showPreview)return
   view=snapshot
   if(tourPatch&&snapshot.tourPart>=0&&snapshot.tourPart!==tourIndex)showSection(snapshot.tourPart)
@@ -68,7 +64,6 @@ function send(m){
 function preview(){
   const synth=new Instrument(44100,livePatch())
   if(armed)synth.message({type:'cue',direction:armed})
-  showStroke(synth.nextStroke(),armed)
   const {events}=sequence(+$('phrase').value,44100)
   const first=events[0]
   // Include separate thumb and finger attacks on the opening beat.
@@ -202,7 +197,7 @@ function refreshPitch(p){
   $('pitchWheel').disabled=!p.whammy
   put($('bendSpread').nextElementSibling,p.bendSpread+'%')
   put($('vibRate').nextElementSibling,p.vibRate.toFixed(1)+' Hz')
-  put($('vibDepth').nextElementSibling,'±'+p.vibDepth+'¢')
+  put($('vibDepth').nextElementSibling,(window.pluginBackend?'':'±')+p.vibDepth+'¢')
   wheelReadout()
 }
 $('pickMode').onchange=e=>{
@@ -216,7 +211,7 @@ $('stroke').onchange=e=>change('stroke',e.target.value)
 $('balance').oninput=e=>change('balance',+e.target.value)
 $('balance').ondblclick=()=>change('balance',0)
 function cueStroke(direction){
-  if(direction)showStroke(direction,direction)
+  showCue(direction)
   send({type:'cue',direction})
 }
 for(const button of $('cues').children)button.onclick=()=>{
@@ -300,7 +295,7 @@ function loadSound(name){
   if(!entry)return
   if(!previous[active]||isEdited(current()))previous[active]=current()
   slots[active]=structuredClone(entry.patch)
-  backend.recall?.(current())
+  backend.recall?.(current(),true)
   if(JSON.stringify(previous[active])===JSON.stringify(slots[active]))previous[active]=null
   apply()
 }
@@ -544,6 +539,7 @@ $('spaceAmount').ondblclick=()=>{$('spaceAmount').value=$('spaceAmount').default
 $('reference').onclick=()=>$('guide').showModal()
 $('close').onclick=()=>$('guide').close()
 function transport(){
+  backend.transport?.(playing,!!tourPatch)
   $('libPlay').textContent=playing?'■ Stop':'▶ Play'
   $('play').textContent=playing?'■':'▶'
   $('play').setAttribute('aria-label',tourPatch?'Stop tour':playing?'Stop phrase':'Play phrase')
@@ -572,6 +568,11 @@ function showSection(i){
   backend.section?.(tourPatch)
   showSpace(tour.sections[i][3])
   $('tourPart').value=i
+  if(tour.listen){
+    const [genre,cue]=tour.listen[i]
+    $('tourPart').title=genre+' · '+cue
+    $('tourPart').setAttribute('aria-description',$('tourPart').title)
+  }
   $('tourPrev').disabled=i===0
   $('tourNext').disabled=i===tour.sections.length-1
   $('tourNextSound').textContent=tour.sections[i+1]?'Next · '+tour.sections[i+1][1]:'Final section'
@@ -604,7 +605,7 @@ function start(){
   send({type:'start',index:+$('phrase').value,run:++run})
 }
 function stop(mute=false){
-  upcoming=armed=null;playing=false;showPreview=true;selected=-1
+  showCue(null);playing=false;showPreview=true;selected=-1
   send({type:'stop',mute})
   if(tourPatch){leaveTour();send({type:'patch',value:livePatch()})}
   transport();preview()
@@ -621,7 +622,7 @@ const keymap='awsedftgyhujk'
 const held=new Set()
 document.addEventListener('keydown',e=>{
   if(e.repeat||e.altKey||e.metaKey||e.ctrlKey||$('guide').open||$('theory').open||$('saveDialog').open||e.target===$('searchSounds'))return
-  if(e.code==='Space'&&e.target.matches('button')&&($('library').open||e.target.closest('#tourStrip,#playTour,#pitchPanel,#pitchToggle,#quality')))return
+  if(e.code==='Space'&&e.target.matches('button')&&($('library').open||e.target.closest('#tourStrip,#playTour,#pitchPanel,#pitchToggle,#quality,#outputStage')))return
   if(e.code==='KeyZ'){e.preventDefault();touch(e.code,true);return}
   if(e.code==='Space'&&!e.target.matches('select')){e.preventDefault();$('play').click();return}
   const k=keymap.indexOf(e.key.toLowerCase())
@@ -807,6 +808,7 @@ $('modClose').onclick=()=>{modButton?.focus();closeMod()}
 for(const input of document.querySelectorAll('main input[type=range]')){
   if(panel.contains(input)||input.closest('footer'))continue
   const key=input.id==='swellMain'?'swell':input.id
+  if(!Object.hasOwn(ranges,key))continue // Room amount belongs to the output stage.
   const anchor=key==='volume'?input.parentElement:document.querySelector('output[for="'+input.id+'"]')
   attachMod(anchor,key,input.labels[0].textContent,input.closest('.model')||input.closest('section'))
 }
@@ -936,18 +938,15 @@ const dials=macros.map(([name,key,min,max],i)=>{
   panel.innerHTML='<strong>'+name+'</strong><div class="dial" role="slider" tabindex="0" aria-label="'+name+'" aria-valuemin="'+min+'" aria-valuemax="'+max+'"><svg viewBox="0 0 120 120" fill="none">'+ticks+'<g stroke-width="4" stroke-linecap="round"><path stroke="#11191b" d="'+arc+'"/><path pathLength="100" stroke="#ffad60" d="'+arc+'"/></g></svg><i></i></div><output></output><button aria-label="'+name+' details"></button>'
   $('dials').append(panel)
   const dial=panel.querySelector('.dial'),button=panel.querySelector('button')
+  const scaleMarks=dial.querySelectorAll('svg > path')
+  let illuminated=-1
   lights[key]=dialLight(dial.querySelector('i'),tints[key])
   const actions=element('row macroActions',panel)
   actions.append(button)
   attachMod(button,key,name,$('dials'))
   if(key==='sideModes')dial.title='Violet tick = 100% · Turn past it for deeper beating'
-  let drag
   const turn=v=>change(key,clamp(Math.round(v),min,max))
-  dial.onpointerdown=e=>{
-    dial.setPointerCapture(e.pointerId);dial.focus();drag={y:e.clientY,x:e.clientX,v:current()[key]}
-  }
-  dial.onpointermove=e=>{if(drag)turn(drag.v+(drag.y-e.clientY+e.clientX-drag.x)*(max-min)/(e.shiftKey?640:144))}
-  dial.onlostpointercapture=()=>{drag=null}
+  bindDialDrag(dial,min,max,()=>current()[key],turn)
   dial.ondblclick=()=>change(key,home(key))
   dial.onkeydown=e=>{
     const delta={ArrowUp:1,ArrowRight:1,ArrowLeft:-1,ArrowDown:-1,Home:min-max,End:max-min}
@@ -956,6 +955,11 @@ const dials=macros.map(([name,key,min,max],i)=>{
   button.onclick=()=>details(open===i?-1:i)
   return p=>{
     const fraction=(p[key]-min)/(max-min)
+    if(backend.panelScale){
+      const target=Math.round(clamp(fraction,0,1)*(scaleMarks.length-1))
+      while(illuminated<target)scaleMarks[++illuminated].classList.add('illuminated')
+      while(illuminated>target)scaleMarks[illuminated--].classList.remove('illuminated')
+    }
     dial.style.setProperty('--angle',270*fraction-135+'deg')
     dial.setAttribute('aria-valuenow',p[key])
     dial.setAttribute('aria-valuetext',format(key,p[key]))
@@ -1106,6 +1110,7 @@ function display(){
     dot.style.backgroundColor=colour
     lane.title=label.textContent+' · '+panLabel(Math.round(view.pans[i]*100))
     track.style.setProperty('--wire',colour)
+    backend.stringLight?.(track,showPreview?null:a)
     info.style.color=cents?'':colour
     mark.hidden=!a
     if(a){
@@ -1129,7 +1134,10 @@ function display(){
     group.count+' key'+(group.count===1?'':'s')+' · '+Number(group.span.toFixed(1))+' ms')
   put($('hand'),'Hand position '+position.toFixed(1)+' · Click any fret to play')
   const [title,,bars]=scores[+$('phrase').value]
-  put($('status'),tourPatch?tour.name+' · '+tourPatch.name:showPreview?'Ready · Press Play to audition':running?'Playing · '+(backend.phraseLabel?.(title)??title):count?'Live input':'Ready')
+  const status=backend.status?.(title,running&&!showPreview)??(tourPatch?tour.name+' · '+tourPatch.name:
+    showPreview?'Ready · Press Play to audition':running?'Playing · '+title:count?'Live input':'Ready')
+  put($('status'),status)
+  if($('status').title!==status)$('status').title=status
   if(tourPatch)showTourTime(view.elapsed)
   else put($('bar'),'Bar '+(1+Math.floor(progress*bars)))
   document.querySelector('.progress i').style.width=progress*100+'%'
@@ -1139,7 +1147,7 @@ function display(){
   put($('dominant'),a&&a.level>.001?'Peak '+(1+a.levels.indexOf(Math.max(...a.levels)))+'×':'')
 }
 function canvas(id){
-  const el=$(id),scale=window.devicePixelRatio||1
+  const el=$(id),scale=(window.devicePixelRatio||1)*(backend.panelScale?.()??1)
   const w=el.clientWidth,h=el.clientHeight
   if(el.width!==Math.round(w*scale)||el.height!==Math.round(h*scale)){
     el.width=Math.round(w*scale);el.height=Math.round(h*scale)
@@ -1183,9 +1191,9 @@ function drawPlate(){
     }
     const x=w*mountX(i,spread)
     const level=Math.min(1,Math.sqrt(plate?.levels[i]||0)*2)
-    g.fillStyle='rgba(255,189,103,'+(.42*level)+')'
+    g.fillStyle='rgba(157,199,241,'+(.42*level)+')'
     g.beginPath();g.arc(x,y,2+level*10,0,Math.PI*2);g.fill()
-    g.fillStyle=view.strings[i]?.held?'#ffc581':'#98b5ae'
+    g.fillStyle=view.strings[i]?.held?'#b5d7ff':'#98b5ae'
     g.beginPath();g.arc(x,y,shared?3.5:2.1,0,Math.PI*2);g.fill()
   }
 }

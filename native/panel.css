@@ -1,0 +1,215 @@
+/* The VST editor is a top-anchored instrument. Only dialogs use the
+   browser viewport directly. The host owns the outer window and frame. */
+html,body{background:#24292c;overscroll-behavior:none}
+body{display:block;place-items:normal;padding:0;margin:0;min-height:0}
+#instrument{
+  position:fixed;inset:0;overflow:hidden;--foot:46px;--rail:clamp(14px,1.83vw,24px);
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+  font-variant-numeric:tabular-nums
+}
+#panelScroll{position:absolute;inset:0 0 var(--foot);overflow:hidden auto;overscroll-behavior:contain;
+  overflow-anchor:none;scrollbar-width:none;scroll-padding-block:18px;outline:none}
+#panelScroll::-webkit-scrollbar{display:none}
+/* Clip the unscaled layout box, which can otherwise add blank scrolling. */
+#panelBounds{position:relative;overflow:hidden;overflow:clip}
+main,footer{width:926px;position:absolute;left:0;container:instrument / inline-size}
+main{top:0;transform-origin:top left;border:0;box-shadow:none;border-radius:0;overflow:visible}
+footer{bottom:0;transform-origin:bottom left}
+#instrument *{-webkit-user-drag:none}
+#instrument input[type=text],#instrument textarea{-webkit-user-select:text;user-select:text}
+#instrument :is(button,select,[role=slider]){touch-action:manipulation}
+#instrument .dial[role=slider]{touch-action:none}
+.dial *{pointer-events:none}
+.dial i{transition:border-color .12s}
+.dial:hover i{border-color:#82958f}
+.dial.turning i{border-color:var(--mint);box-shadow:0 0 0 2px #87e1ca30,0 3px 8px #0008}
+.macro:has(.turning) output,.toneField:has(.turning) output{color:var(--mint)!important}
+body:has(.dial.turning),body:has(.dial.turning) main *{cursor:ns-resize!important}
+header{padding-block:10px}
+/* Accent lettering only. Keep musical values, menus and the Guide in
+   their existing faces and leave room for live readouts. */
+#instrument .logo,#instrument .macro strong,
+#instrument :is(.caption strong,.monitor strong,label[for=pickMode],label[for=damper],label[for=body]){
+  font-family:"Chakra Petch","Segoe UI",sans-serif;font-weight:600;white-space:nowrap
+}
+#instrument .logo{letter-spacing:-.35px;flex:none}
+#instrument .macro strong{line-height:17px;letter-spacing:.2px}
+#instrument :is(.caption strong,.monitor strong,label[for=pickMode],label[for=damper],label[for=body]){
+  font-size:14px;line-height:17px;letter-spacing:.06em;text-transform:uppercase
+}
+#instrument :is(label[for=pickMode],label[for=damper]){min-width:67px}
+.transport{padding-block:9px}
+.neck{padding-block:8px}
+.setup,.monitor{padding-block:10px}
+#picking,#finger,#resonator{padding-block:8px}
+#dials{padding-block:9px}
+.transport .timeline .row{display:grid;grid-template-rows:15px 15px;gap:0;white-space:nowrap}
+#bar{color:var(--mint)}
+#tempo{font-size:11px}
+#tourStrip{flex-wrap:nowrap}
+#tourClick{flex:none;min-width:70px}
+#tourClick::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#718080;margin-right:6px}
+#tourClick[aria-pressed=true]{color:var(--mint);border-color:#548470;background:#203b35}
+#tourClick[aria-pressed=true]::before{background:var(--mint);box-shadow:0 0 6px #77ffcb70}
+#tourStrip .joined{min-width:0}
+#tourNextSound{flex:1;min-width:0}
+#suggestions{height:34px;flex-wrap:nowrap}
+.scopeMenu{flex:none;display:flex;align-items:center;gap:6px;font-size:12px;color:#b5c4c5}
+.scopeMenu select{font-size:12px;height:26px;width:121px;color:var(--mint);border-color:#40534f}
+#suggestions .scopeMenu{border-right:1px solid #415052;padding-right:10px;margin-right:2px}
+.libHead .scopeMenu select{height:33px}
+.libHead #searchSounds{min-width:0}
+#trySounds{min-width:0}
+#trySounds button{overflow:hidden;text-overflow:ellipsis}
+#suggestions #playTour,#toggleTry,#returnSound{flex:none}
+#picking .pickMain,#picking #strumOptions,.bodyHeader,#beatRow{flex-wrap:nowrap;column-gap:12px}
+#picking #caught{flex:0 0 17ch;text-align:right}
+#picking #gap{width:90px}
+#picking .bias{min-width:0}
+#picking #balance{min-width:44px}
+#tone,#amp{flex:none}
+#toneValue,#ampValue,#palmMuteValue{flex:0 0 4ch}
+#picking .touchRow .row:first-child{min-width:0}
+#picking .touchRow .row:first-child input{min-width:38px}
+#picking .touchRow .contactChoice{gap:6px}
+#playerStrip label{min-width:0}
+#playerStrip label:after{flex:none}
+#playerName,#modeName,#lastNote,#allocation,#scopeTag,#motionReadout,#dominant,
+#sideKey,#beatReadout,#tourNextSound,#caught,#modNow,#status,#hand{
+  white-space:nowrap;text-overflow:ellipsis;overflow:hidden;min-width:0
+}
+#mapping{flex:0 0 8ch}
+#lastNote{flex:1}
+.caption>.spacer,footer>.spacer{display:none}
+.stereo{flex:none}
+.stereo input{width:103px}
+.boardFoot{display:grid;grid-template-columns:1fr auto 1fr}
+#allocation{text-align:right}
+#board .readout{white-space:nowrap}
+.monitor .row{white-space:nowrap}
+.monitor .row:first-child{height:21px}
+.monitor .legend{height:20px;gap:8px}
+#scopeTag,#dominant{flex:none;text-align:right}
+#follow{width:100px}
+#motionReadout{font-size:10px}
+#sideKey:empty{display:inline;visibility:hidden}
+#modNow{flex:0 0 9ch}
+#bodyHz{white-space:nowrap;min-width:74px}
+#qualityHint{min-height:2.3em;display:grid;align-content:center}
+#status{flex:1}
+#editorScale{height:27px;width:76px;padding-inline:5px;font:12px var(--mono);color:var(--muted)}
+footer{gap:10px;padding-right:26px}
+#version{font-size:10px}
+#pitchPanel{max-height:var(--controller-height,405px);overscroll-behavior:contain}
+
+/* The track occupies the controls' right margin at every zoom level. */
+header,.transport,.neck,#picking,#finger,#modPanel,#resonator,#suggestions,#tourStrip,#details,.partials{padding-right:26px}
+#panelRail{position:absolute;inset:0 0 var(--foot) auto;width:var(--rail);touch-action:none;
+  background:#11191b;border-left:1px solid #394649;cursor:pointer;outline-offset:-2px}
+#panelThumb{position:absolute;inset:0 2px auto;border-radius:8px;background:#75b3a8;
+  box-shadow:inset 0 0 0 1px #ffffff24;cursor:grab;transition:background .12s}
+#panelThumb:after{content:"";position:absolute;inset:50% 20% auto;transform:translateY(-50%);
+  height:10px;background:repeating-linear-gradient(#163632 0 2px,transparent 2px 4px)}
+#panelRail:is(:hover,:focus-visible,.dragging) #panelThumb{background:var(--mint)}
+#panelRail.dragging,#panelRail.dragging *{cursor:grabbing}
+#scrollCues{position:absolute;inset:0 var(--rail) var(--foot) 0;pointer-events:none}
+#scrollCues:before,#scrollCues:after{
+  content:"";position:absolute;inset:auto 0 0;height:22px;opacity:0;transition:opacity .1s;
+  background:linear-gradient(45deg,transparent 40%,var(--mint) 42% 60%,transparent 62%) calc(50% - 4px) calc(100% - 4px)/8px 8px no-repeat,
+    linear-gradient(-45deg,transparent 40%,var(--mint) 42% 60%,transparent 62%) calc(50% + 4px) calc(100% - 4px)/8px 8px no-repeat,
+    radial-gradient(ellipse 64px 20px at 50% 100%,#10191a 30%,transparent),
+    linear-gradient(transparent,#0a1012c9);
+  box-shadow:inset 0 -1px #87e1ca70
+}
+#scrollCues:before{top:0;bottom:auto;transform:rotate(180deg)}
+#scrollCues.above:before,#scrollCues.below:after{opacity:1}
+
+/* A · The audition transport occupies one fixed slot between player and output. */
+#audition{
+  display:flex;align-items:center;position:relative;gap:9px;flex:1;min-width:0;
+  padding:3px 10px 5px 6px;height:46px;background:#12191b;border:1px solid #414b4c;
+  border-radius:8px;box-shadow:inset 0 2px 5px #0005
+}
+.transport{padding-block:7px}
+#audition #play{
+  width:30px;height:30px;background:#253032;color:var(--mint);font-size:13px;
+  padding:0 0 0 2px;border:1px solid #4d6966;box-shadow:0 1px 3px #0006
+}
+#audition #play:hover{border-color:var(--mint);background:#304340}
+#audition.playing #play{padding:0;color:#271a0d;border-color:#ffcc87;background:var(--orange)}
+#audition .loopChoice{flex:1;min-width:0;display:grid;align-content:center;gap:1px}
+.loopChoice label{font:600 10px/11px "Chakra Petch",sans-serif;letter-spacing:1.4px;
+  color:#91cbbb;text-transform:uppercase;cursor:pointer}
+#audition.playing label,#audition.playing #bar{color:var(--orange)}
+#audition .loopChoice:has(select:hover) label{color:var(--mint)}
+#audition #phrase,#audition #tourName{
+  width:100%;height:20px;line-height:20px;padding:0;border:0;background:transparent;box-shadow:none;
+  font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis
+}
+#audition #phrase option{background:#1b2022}
+#audition .timeline{flex:none;width:127px;min-width:0;border-left:1px solid #384144;padding-left:10px}
+#audition .timeline .row{justify-content:start;line-height:15px}
+#audition .progress{position:absolute;inset:auto 8px 1px 8px;height:2px;margin:0;background:#364243}
+#audition .progress i{background:var(--orange)}
+#noteIndicator{display:flex;align-items:center;flex:none;gap:5px;color:#abb9ba}
+#noteIndicator svg{width:15px;height:15px}
+footer #status.audition{font:12px/13px 'Segoe UI',Arial,sans-serif;white-space:pre;color:var(--muted)}
+footer #status.audition:first-line{color:var(--orange);font-weight:600}
+#activity{
+  position:relative;display:block;width:10px;height:10px;border-radius:50%;
+  background:radial-gradient(circle at 34% 28%,#80928d,#374c47 29%,#192524 76%);
+  box-shadow:0 0 0 2px #101617,0 1px 0 2px #52605e
+}
+#activity:after{
+  content:"";position:absolute;inset:0;border-radius:inherit;color:var(--mint);
+  background:radial-gradient(circle at 35% 30%,white 0%,currentColor 42%,currentColor 75%,#111);
+  box-shadow:0 0 5px currentColor;opacity:0;transition:opacity .15s ease-out
+}
+#activity.audition:after{color:var(--orange)}
+#activity.lit:after{opacity:1;transition-duration:.015s}
+@media(prefers-reduced-motion:reduce){
+  #activity:after{transition:none;box-shadow:none}
+}
+
+/* Fixed output path, with the same menu and amount layout on each effect. */
+#outputStage{
+  display:grid;grid-template-columns:300px repeat(3,minmax(0,1fr));padding:9px 26px 10px 18px;
+  border-top:1px solid #11191b;background:linear-gradient(175deg,#282f32,#192022);
+  box-shadow:inset 0 1px #ffffff0a;font:600 12px 'Segoe UI',Arial,sans-serif
+}
+#outputStage>div{
+  min-width:0;position:relative;padding:0 14px;border-left:1px solid #3b4649;
+  --lamp:var(--orange)
+}
+#outputStage>.electronics{padding-left:0;border:0}
+#outputStage :is(strong,.pedal label){
+  display:flex;align-items:center;gap:9px;height:21px;color:var(--lamp);
+  font:600 14px 'Chakra Petch',sans-serif;letter-spacing:.35px;
+  text-shadow:0 0 7px color-mix(in srgb,var(--lamp) 24%,transparent)
+}
+#outputStage :is(strong,.pedal label):after{
+  content:"";flex:1;height:1px;background:linear-gradient(90deg,color-mix(in srgb,var(--lamp) 50%,transparent),#ffffff08)
+}
+#outputStage #phaser{--lamp:#a8dfc3}
+#outputStage #echo{--lamp:#c5adfa}
+#outputStage #ambience{--lamp:#94cde2;padding-right:0;display:grid;gap:5px 7px}
+#outputStage .pedal{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:21px 28px 1fr;
+  gap:5px 7px;align-items:center
+}
+#outputStage .pedal :is(label,select){grid-column:1/-1}
+#outputStage .pedal select,#outputStage #space{width:100%;height:28px;font:600 12px 'Segoe UI',Arial,sans-serif;padding-inline:6px 2px}
+#outputStage .pedal input,#outputStage #spaceAmount{width:100%;min-width:0;margin:0;accent-color:var(--lamp)}
+#outputStage .pedal output,#outputStage #ambience output{width:4ch;text-align:right;color:var(--lamp)}
+#outputStage .pedal input:disabled{opacity:.4;cursor:default}
+#outputStage .pedal input:disabled+output,#outputStage #spaceAmount:disabled+output{color:var(--muted)}
+#outputStage .pedal:has(:disabled) label{color:#b6c3c6;text-shadow:none}
+.fxRow{display:flex;align-items:center;justify-content:space-between;margin-top:5px}
+#outputStage .toneField{display:flex;flex-direction:column;gap:2px;align-items:center;min-width:46px}
+#outputStage output{color:var(--lamp);font:12px/14px var(--mono);text-align:center;flex:none}
+#outputStage .dial{width:42px;flex:none}
+#outputStage .dial i{border-width:1px;box-shadow:0 2px 4px #0009,inset 0 1px 1px #ffffff45}
+#outputStage .dial i:before{background:linear-gradient(white,var(--lamp)) center 8%/2px 38% no-repeat}
+#outputStage .pickupField{align-self:flex-start;display:grid;gap:8px}
+#pickup{width:164px;height:28px;padding-inline:5px;font-size:12px}
+#outputStage .toneField:has(.turning) output{color:var(--mint)}

@@ -8,6 +8,8 @@ The [Guitar AG notices](NOTICE) preserve the project’s origins. This grant app
 
 ## Third-party components
 
+The plug-in editor embeds [Chakra Petch SemiBold](native/fonts/chakra-petch/ChakraPetch-SemiBold.ttf), copyright 2018 The Chakra Petch Project Authors, under the [SIL Open Font License 1.1](native/fonts/chakra-petch/OFL.txt).
+
 The MIT grant above does not relicense third-party work. JUCE remains subject to its [own terms](https://github.com/juce-framework/JUCE/blob/501c07674e1ad693085a7e7c398f205c2677f5da/LICENSE.md). The Mac plug-in includes JUCE and other components. For redistribution of the compiled plug-in, retain the supplied component notices and observe the applicable licenses.
 
 The [compatibility artwork](https://github.com/steinbergmedia/vst3_doc/tree/8bfca19d3b76a61d093951ba9297047f544caea1/artwork) has its [own notice](https://github.com/steinbergmedia/vst3_doc/blob/8bfca19d3b76a61d093951ba9297047f544caea1/LICENSE.txt). VST is a registered trademark of Steinberg Media Technologies GmbH. Trademark rights are separate from copyright permissions.
