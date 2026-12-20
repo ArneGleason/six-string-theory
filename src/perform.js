@@ -336,7 +336,7 @@ function tourNotes(){
 function tourSequence(rate,section=0){
   const {name,bars,sections}=tour
   const at=eighth=>Math.round(tourTime.seconds(eighth)*rate)
-  const song=scoreEvents([name,tour.tempo[0][1],bars,tourNotes()],rate,at)
+  const song=scoreEvents([name,tour.tempo[0][1],bars,tour.notes?tour.notes():tourNotes()],rate,at)
   const factory=factorySounds()
   const cues=sections.map(([,sound,trim,space],i)=>({
     at:at(i*32),type:'patch',part:i,trim,space,value:sectionPatch(i,factory.find(x=>x.patch.name===sound).patch)
@@ -549,6 +549,7 @@ function factorySounds(){
   sound('Six Currents','Wire Bloom','Alternating gaps give each string its own pulse. Try Open voicings.',
     {...pairs,...brush(24,0),width:72,upperBeats:'Smooth',spacing:105,
       mods:{spacing:{enabled:true,mode:'Mix',amount:70,speed:.5}}})
+  if(typeof voiceFactory==='function')voiceFactory(sounds)
   return sounds
 }
 
@@ -585,7 +586,7 @@ function presetStore(){
   const choices={source:['Strike','Pluck'],material:[...Object.keys(materials),'Custom'],
     path:['Off','Hold','Climb','Feedback'],damping:['Normal','Held only','Fretted only'],
     damper:['Manual','Hold','Timed touch','Full stop'],body:['Off','Shared','Separate'],
-    gather:[0,5,30],timing:['First key','Whole chord'],stroke:['Alternate','Down','Up'],bypassSide:[true,false],
+    gather:[0,5,30],timing:['First key','Whole chord'],stroke:['Alternate','Down','Up','Economy'],bypassSide:[true,false],
     octave:[-2,-1,0],upperBeats:['Original','Smooth','Slow'],whammy:[true,false]}
   const key='six-string-theory.user-bank.v1'
   const valid=(n,min,max)=>Number.isFinite(n)&&n>=min&&n<=max
@@ -613,6 +614,42 @@ function presetStore(){
         }
       }else if(choices[field]?choices[field].includes(value):valid(value,...(pitchLimits[field]||ranges[field])))patch[field]=value
       else throw Error('Invalid setting for '+field+'.')
+    }
+    if(raw.pickup!==undefined){
+      if(!Number.isInteger(raw.pickup)||!valid(raw.pickup,0,6))throw Error('Invalid pickup.')
+      patch.pickup=raw.pickup
+    }
+    if(raw.amp!==undefined){
+      if(!valid(raw.amp,0,10))throw Error('Invalid amp gain.')
+      patch.amp=raw.amp
+    }
+    if(raw.tone!==undefined){
+      if(!valid(raw.tone,0,10))throw Error('Invalid tone.')
+      patch.tone=raw.tone
+    }
+    if(raw.palmMute!==undefined){
+      if(!valid(raw.palmMute,0,100))throw Error('Invalid palm mute.')
+      patch.palmMute=raw.palmMute
+    }
+    if(raw.contactSounds!==undefined){
+      if(![0,1,2].includes(raw.contactSounds))throw Error('Invalid contact sounds.')
+      patch.contactSounds=raw.contactSounds
+    }
+    if(raw.space!==undefined){
+      const {room,amount}=raw.space??{}
+      if(!['Dry','Booth','Studio','Small Hall','Large Hall'].includes(room)||!valid(amount,0,100))
+        throw Error('Invalid room or amount.')
+      patch.space={room,amount}
+    }
+    // Populate pre-combo user banks on import, including the baseline used
+    // by the edited indicator. Project parameters still override this slot.
+    if(typeof voiceFactory==='function'){
+      patch.pickup??=0
+      patch.tone??=5
+      patch.amp??=0
+      patch.palmMute??=0
+      patch.contactSounds??=2
+      patch.space??={room:'Dry',amount:0}
     }
     if([5,30].includes(raw.lastGather))patch.lastGather=raw.lastGather
     return patch

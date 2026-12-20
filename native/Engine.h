@@ -1,6 +1,9 @@
 #pragma once
 #include "Voice.h"
+#include "Player.h"
 #include "Space.h"
+#include "Tone.h"
+#include "Amp.h"
 #include <new>
 #include <type_traits>
 
@@ -9,11 +12,17 @@ struct Controls {
     int sound=0;
     bool economy=false, touch=false, mpe=false;
     double level=75, ring=0, position=0, feed=0, width=0, point=0, side=0;
+    Player player=asWritten;
+    double palm=0, fretLift=0;
+    int mode=0;
+    double attackContact=1, tone=5;
+    int pickup=0;
+    double amp=0;
 };
 
 struct Engine {
     // Reconstruct in existing storage. A temporary Engine otherwise reserves
-    // about 39 KiB of stack even on blocks with no state restore (arm64).
+    // tens of KiB of stack even on blocks with no state restore (arm64).
     void resetInPlace() {
         static_assert(std::is_trivially_destructible_v<Engine>);
         ::new (static_cast<void*>(this)) Engine{};
@@ -35,12 +44,16 @@ struct Engine {
         return controls.sound==customIndex?custom:sounds[controls.sound];
     }
     int serial=0, dropped=0, lastCount=0;
-    Mapper mapper;
+    Mapper mapper,savedMapper;
+    Performance hand;
+    bool playerGroup=false, freshInput=false;
     Voice voices[6];
     Plate plate;
+    Tone tone;
+    Amp amp;
     double wheels[17]{}, wheel=0, phase=0, elapsed=0, gain=.75;
     bool pedal=false, up=true, editorPitch=false, editorMod=false;
-    int cue=0;
+    int cue=0, lastString=-1;
     struct Pending { Note note; int fret=0, wait=0; } pending[6];
     Note group[6];
     int size=0, wait=0, lead=-1;
@@ -87,8 +100,10 @@ struct Engine {
             lead=-1;
             for (auto& event:pending) event={};
         }
-        if (next.damping==2)
+        if (next.damping==2) {
             for (auto& event:pending) if (!event.fret) event={};
+            for (auto& s:hand.strings) if (!s.fret) s={};
+        }
         for (auto& a:voices) if (a.live()) {
             if (next.damping==2 && !a.fret) a.off();
             a.updateTiming(next,rate);
@@ -103,15 +118,42 @@ struct Engine {
         space->set(room,amount,silent);
     }
     void silence() {
+        freshInput=false;
+        lastString=-1;
+        hand.clearGrip();
+        hand.lastSingle=-1;
+        hand.previousBeat=-100;
+        for (auto& s:hand.strings) s={};
+        playerGroup=false;
         for (auto& a:voices) a={};
         for (auto& e:pending) e={};
         plate={};
+        tone={}; amp={};
         if (space) space->reset();
         size=wait=0;
         lead=-1;
         pedal=false;
     }
+    bool touring() const { return track==&tracks[tourIndex]; }
+    // Loops and the tour carry a beat clock. Guide chapters are timed in
+    // seconds. An optional featured player only supplies a loop's default.
+    bool playerLoop() const { return track && track->bpm>0; }
+    Player performer() const {
+        if (touring()) return part>=0?Player(cues[part].player):asWritten;
+        return playerLoop() && controls.player==asWritten ? Player(track->player) : controls.player;
+    }
+    int performanceMode() const {
+        if (touring()) return part>=0?cues[part].mode:0;
+        return playerLoop() && controls.player==asWritten ? track->mode : controls.mode;
+    }
+    void loopClock() {
+        hand={};
+        hand.bpm=track->bpm;
+        hand.running=hand.synced=true;
+    }
     void stopTrack() {
+        if (touring()) mapper=savedMapper;
+        if (playerLoop()) hand={};
         if (part>=0) {
             if (space) space->set(savedRoom,savedWet);
             part=-1;
@@ -123,15 +165,18 @@ struct Engine {
     void startTrack(int index,int section,int generation) {
         stopTrack();
         silence();
+        lastString=-1;
         up=true;
         run=generation;
         track=&tracks[index];
+        if (touring()) savedMapper=mapper;
+        if (playerLoop()) loopClock();
         cursor=section<0?0:sections[section];
         frame=section<0?0:std::llround(track->events[cursor].time*rate);
         if (space) { savedRoom=space->next; savedWet=space->amount; }
     }
     void startGuide(int chapter,double seconds) {
-        startTrack(10+chapter,-1,-1);
+        startTrack(tourIndex+1+chapter,-1,-1);
         double seek=std::min(seconds,track->duration-.001);
         // Seek directly to the scene. Re-trigger held notes at this point
         // instead of simulating several seconds inside a single callback.
@@ -147,6 +192,8 @@ struct Engine {
         if (frame>=end) {
             if (part>=0) { stopTrack(); silence(); return frames; }
             frame=cursor=0;
+            if (playerLoop()) loopClock();
+            lastString=-1;
             up=true;
         }
         while (cursor<track->length) {
@@ -165,12 +212,19 @@ struct Engine {
                 auto& cueData=cues[event.part];
                 patchChanging(cueData.sound.patch);
                 part=event.part;
+                if (touring()) {
+                    // Each four-bar handoff starts on beat one. Only the
+                    // written coda slows down, after the last player exits.
+                    loopClock();
+                    mapper={};
+                }
                 scene=cueData.sound;
                 sceneWhammy=true;
                 sceneManual=sceneFirst=sceneBypass=false;
                 trim=cueData.trim;
                 setSpace(cueData.room,cueData.wet);
                 initialized=false;
+                lastString=-1;
                 up=true;
                 if (cueOnly) return frames; // Leave simultaneous attacks for render().
             } else if (!event.velocity) off(event.key,event.id);
@@ -193,11 +247,29 @@ struct Engine {
                 bypassSide=false;
             }
             elapsed=0;
+            lastString=-1;
             up=true;
         }
         if (controls.mpe!=next.mpe) {
             for (auto& bend:wheels) bend=0;
             wheel=0;
+        }
+        if (!touring() && (next.player!=controls.player || next.mode!=controls.mode)) {
+            hand.lastSingle=-1;
+            hand.previousBeat=-100;
+            if (playerLoop() && !track->player) {
+                // Keep the written grip while bypassed so a new player can
+                // join a held chord on the next subdivision without a restart.
+                if (next.player==asWritten) hand.rhythm=false;
+                else if (controls.player==asWritten) {
+                    for (const auto& s:hand.strings) if (s.inGrip) {
+                        hand.step=1+int(std::floor((hand.beat-hand.origin)*4));
+                        hand.next=hand.pocket(next.player,hand.origin+.25*hand.step,next.mode);
+                        hand.rhythm=true;
+                        break;
+                    }
+                }
+            } else if (!playerLoop() && next.player==asWritten) hand.clearGrip();
         }
         controls=next;
     }
@@ -223,13 +295,185 @@ struct Engine {
         if (part>=0?sceneBypass:bypassSide) p.sideModes=0;
         return p;
     }
+    void setClock(bool running,double bpm,double beat,double bar,double length,bool wrap=false) {
+        auto& h=hand;
+        bool fresh=freshInput;
+        freshInput=false;
+        if (playerLoop()) return; // The internal score owns its tempo and phase.
+        bool sync=running && std::isfinite(beat) && bpm>0 && std::isfinite(bpm);
+        // A host may deliver the downbeat in the callback before the play
+        // flag or PPQ becomes valid. Adopt only that callback's new input.
+        bool starting=fresh && !wrap && running && !h.synced && (!h.running || sync);
+        // A seek, loop wrap or stop invalidates future contacts. Release
+        // only strings owned by the interpreter, preserving the room tail.
+        if (!starting && (wrap || h.running!=running || h.synced!=sync || (sync && std::abs(beat-h.beat)>.025))) {
+            for (int i=0;i<6;++i)
+                if (h.strings[i].owner && h.strings[i].owner==voices[i].serial)
+                    voices[i].off();
+            lastString=-1;
+            h={};
+        }
+        h.running=running;
+        h.synced=sync;
+        double priorBpm=h.bpm;
+        if (bpm>0 && std::isfinite(bpm)) h.bpm=std::clamp(bpm,1.,1000.);
+        h.bar=std::isfinite(bar)?bar:0;
+        h.barLength=length>0?length:4;
+        if (starting && sync) {
+            // Translate from the free-running clock without replaying the
+            // first stroke. Keep elapsed time even if the BPM just arrived.
+            auto translate=[&](double t) { return beat+(t-h.beat)*h.bpm/priorBpm; };
+            if (h.rhythm) {
+                h.origin=translate(h.origin);
+                h.next=h.pocket(performer(),h.origin+.25*h.step,performanceMode());
+            }
+            if (h.previousKey>=0) h.previousBeat=translate(h.previousBeat);
+            for (auto& s:h.strings) {
+                if (s.single) s.singleStart=translate(s.singleStart);
+                if (s.queued) s.attack=translate(s.attack);
+                if (s.gated) s.release=translate(s.release);
+            }
+        }
+        if (sync) h.beat=beat;
+    }
+    // Resolve direction only once the mapper has chosen physical strings.
+    void pick(const Grip& strings,int mode) {
+        int low=6, high=-1;
+        for (int j=0;j<size;++j) if (strings[j]>=0) {
+            low=std::min(low,strings[j]);
+            high=std::max(high,strings[j]);
+        }
+        if (lead<0) {
+            if (cue) up=cue==2;
+            else if (mode==3) {
+                if (low>lastString) up=false;
+                else if (high<lastString) up=true;
+                else up=!up;
+            } else up=mode?mode==2:!up;
+            cue=0;
+        }
+        if (high>=0) lastString=up?low:high;
+    }
+    Technique connection(const Grip& held) const {
+        int i=hand.lastSingle;
+        if (i<0 || size!=1 || cue || pedal || lead>=0) return Technique::pick;
+        const auto& a=voices[i];
+        const auto& prev=hand.strings[i];
+        // Internal score IDs match releases uniquely, even on the same string.
+        bool sameLine=a.note.channel==group[0].channel ||
+                      (playerLoop() && a.note.channel>=100000 && group[0].channel>=100000);
+        if (!sameLine || !prev.single || prev.owner!=a.serial || !a.live() || a.stopped || prev.queued ||
+            a.release<0 || a.release>rate*.028 ||
+            a.note.key!=mapper.open[i]+a.fret) return Technique::pick;
+        for (int occupied:held) if (occupied>=0) return Technique::pick;
+        int target=mapper.continuation(group[0],i,selected().patch.damping==2);
+        if (target<0) return Technique::pick;
+        return hand.transition(performer(),performanceMode(),a.fret,target,hand.beat-prev.singleStart,
+                               prev.technique==Technique::tap);
+    }
+    void interpret(const Grip& strings,Technique technique) {
+        auto& h=hand;
+        auto p=performer();
+        h.clearGrip();
+        int count=0;
+        for (int j=0;j<size;++j) count+=strings[j]>=0;
+        if (count && !track && group[0].channel<=16) freshInput=true;
+        dropped+=size-count;
+        bool chord=count>=2;
+        auto patchSettings=patch(0);
+        int direction=int(patchSettings.stroke);
+        if (!direction && chord) direction=1;
+        if (!direction && (p==romantic || p==minimalist)) direction=3;
+        int mode=performanceMode();
+        if (p==driver && mode==2 && !patchSettings.stroke) direction=1;
+        if (technique==Technique::pick) pick(strings,direction);
+        double at=h.pocket(p,h.beat,mode);
+        h.lastSingle=-1;
+        for (int j=0;j<size;++j) {
+            int i=strings[j];
+            if (i<0) continue;
+            pending[i]={};
+            auto& s=h.strings[i];
+            // A thin stroke may not touch every newly reserved string.
+            if (s.owner && s.owner==voices[i].serial && voices[i].live()) voices[i].off();
+            s={};
+            s.source=group[j];
+            s.fret=s.source.key-mapper.open[i];
+            s.inGrip=chord;
+            if (chord) continue;
+            bool bass=s.source.key+12*selected().patch.octave<51;
+            s.single=s.queued=true;
+            s.singleStart=h.beat;
+            s.attack=at;
+            h.lastSingle=i;
+            s.mode=mode;
+            s.technique=technique;
+            if (technique==Technique::pick) h.anchor=s.fret;
+            double balance=technique==Technique::pick?patchSettings.balance/200:0;
+            bool repeated=h.previousKey==s.source.key && h.beat-h.previousBeat<=1.25;
+            s.force=s.source.velocity*h.accent(p,s.source.key,bass,mode)*(1+(up?balance:-balance));
+            s.palm=Performance::palmFor(p,bass,h.alternate,repeated,mode);
+            if (!bass) s.expression=p;
+            s.gate=h.singleGate(p,mode,bass);
+        }
+        if (chord) {
+            h.origin=h.beat;
+            h.rhythm=true;
+            h.step=1;
+            h.next=h.pocket(p,h.origin+.25,mode);
+            lastString=h.stroke(p,mode,0,at,up);
+        }
+        size=0;
+        lead=-1;
+    }
+    int playHand(int frames) {
+        auto& h=hand;
+        double perBeat=rate*60/h.bpm;
+        double now=h.beat+.5/perBeat;
+        auto limit=[&](double at) {
+            if (at>now && at<h.beat+frames/perBeat)
+                frames=std::min(frames,std::max(1,int(std::round((at-h.beat)*perBeat))));
+        };
+        if (h.rhythm && h.next<=now) {
+            int step=h.step%8;
+            bool reverse=step==2 || step==3 || step==6 || step==7;
+            if (performer()==driver && performanceMode()==2) reverse=false;
+            int last=h.stroke(performer(),performanceMode(),step,h.next,reverse);
+            if (last>=0) { lastString=last; up=reverse; }
+            h.next=h.pocket(performer(),h.origin+.25*++h.step,performanceMode());
+        }
+        if (h.rhythm) limit(h.next);
+        for (int i=0;i<6;++i) {
+            auto& s=h.strings[i];
+            auto& a=voices[i];
+            if (s.gated && s.release<=now) {
+                if (s.owner==a.serial) a.off();
+                s.gated=false;
+            }
+            if (s.queued && s.attack<=now) {
+                Note n=s.source;
+                n.velocity=s.force;
+                s.queued=false;
+                s.owner=++serial;
+                a.strike(n,s.fret,patch(i),selected(),controls.economy,rate,serial,s.palm,s.technique);
+                s.gated=s.gate>0;
+                s.release=s.attack+s.gate;
+            }
+            if (s.queued) limit(s.attack);
+            if (s.gated) limit(s.release);
+        }
+        return frames;
+    }
     void on(Note n) {
         if (n.key<28 || n.key>88 || size+(lead>=0)>=6) { ++dropped; return; }
+        bool interpreted=performer()!=asWritten && ((!track && n.channel<=16) || (playerLoop() && n.channel>=100000));
+        if ((size || lead>=0) && interpreted!=playerGroup) { wait=0; flush(); }
         if (!size && lead<0) {
+            playerGroup=interpreted;
             span=0;
             wait=int(std::round(selected().patch.gather*rate*.001));
             gap=patch(0).gap;
-            if (n.channel<100000 && n.pin>=0) wait=0;
+            if (interpreted || (n.channel<100000 && n.pin>=0)) wait=0;
             if ((part>=0?sceneFirst:firstKey) && wait && n.channel<100000) {
                 int remaining=wait;
                 wait=0;
@@ -248,21 +492,42 @@ struct Engine {
         if (wait) return;
         if (!size) { lead=-1; return; }
         Grip held;
-        for (int i=0;i<6;++i)
-            held[i]=pending[i].wait?pending[i].fret:voices[i].live() && voices[i].release<0?voices[i].fret:-1;
-        auto strings=mapper.assign(group,size,held,selected().patch.damping==2,lead);
+        for (int i=0;i<6;++i) {
+            const auto& s=hand.strings[i];
+            if ((hand.rhythm && s.inGrip) || s.queued) held[i]=s.fret;
+            else if (pending[i].wait) held[i]=pending[i].fret;
+            else held[i]=voices[i].live() && voices[i].release<0?voices[i].fret:-1;
+        }
+        auto technique=playerGroup?connection(held):Technique::pick;
+        Grip strings{};
+        if (technique!=Technique::pick) strings[0]=hand.lastSingle;
+        else strings=mapper.assign(group,size,held,selected().patch.damping==2,lead);
         lastCount=size+(lead>=0);
         lastSpan=span;
+        if (playerGroup) {
+            playerGroup=false;
+            interpret(strings,technique);
+            return;
+        }
         auto p=patch(0);
-        if (lead<0) {
-            up=cue?cue==2:p.stroke?p.stroke==2:!up;
-            cue=0;
+        pick(strings,int(p.stroke));
+        const bool writtenLoop=playerLoop() && !touring() && group[0].channel>=100000;
+        if (writtenLoop) {
+            hand.clearGrip();
+            hand.origin=hand.beat;
         }
         int rank=0;
         for (int k=0;k<6;++k) {
             int i=up?5-k:k;
             for (int j=0;j<size;++j) if (strings[j]==i) {
+                hand.strings[i]={};
                 Note n=group[j];
+                if (writtenLoop && size>1) {
+                    auto& s=hand.strings[i];
+                    s.source=n;
+                    s.fret=n.key-mapper.open[i];
+                    s.inGrip=true;
+                }
                 bool reverse=p.gather || p.stroke ? up : up!=bool(j%2);
                 n.velocity*=1+(reverse?1:-1)*p.balance/200;
                 int delay=p.gather?int(std::round(rank*gap*.001*rate)):0;
@@ -279,6 +544,14 @@ struct Engine {
         lead=-1;
     }
     void off(int key,int ch) {
+        for (auto& s:hand.strings) if (s.source.matches(key,ch)) {
+            // A short written note can end before its displaced attack.
+            // Retain that note's length but cancel unplayed chord strokes.
+            if (s.queued && s.single) {
+                double duration=std::max(hand.beat-s.singleStart,hand.bpm/(60*rate));
+                s.gate=s.gate?std::min(s.gate,duration):duration;
+            } else s.inGrip=s.queued=s.gated=false;
+        }
         for (int j=0;j<size;) {
             if (group[j].matches(key,ch)) {
                 --size;
@@ -320,6 +593,7 @@ struct Engine {
         while (length>0) {
             int frames=schedule(std::min(length,128));
             flush();
+            frames=playHand(frames);
             if (wait) frames=std::min(frames,wait);
             int active[6], count=0;
             for (int i=0;i<6;++i) {
@@ -337,12 +611,14 @@ struct Engine {
             if (signal || tail || wait || !initialized || controls.level*trim!=smoothed.volume) advance(frames);
             if (signal || tail) process(l,r,frames,active,count,signal);
             else {
+                tone={}; amp={};
                 std::fill_n(l,frames,0.f);
                 std::fill_n(r,frames,0.f);
                 gain+=(smoothed.volume*.01-gain)*(1-std::exp(-frames/(.01*rate)));
             }
             l+=frames; r+=frames; length-=frames;
             elapsed+=frames/rate;
+            hand.beat+=frames*hand.bpm/(60*rate);
             if (track) frame+=frames;
             if (wait) wait-=frames;
             for (int i=0;i<6;++i) {
@@ -360,6 +636,12 @@ struct Engine {
         double glide=1-std::exp(-frames/(.008*rate));
         vibratoDepth+=(wheel*p.vibDepth*.01-vibratoDepth)*glide;
         double vibrato=vibratoDepth*std::sin(2*pi*phase);
+        // Switchback uses disposable section settings. Do not write them
+        // into the host or the user's A/B slots while auditioning.
+        int pickup=part>=0?scene.pickup:controls.pickup;
+        double palm=part>=0?scene.palmMute*.01:controls.palm;
+        double attack=part>=0?scene.contactSounds*.5:controls.attackContact;
+        double lift=part>=0?scene.contactSounds*.25:controls.fretLift;
         double dl[6],dr[6];
         double bar=(part>=0?sceneWhammy:whammy)?wheels[0]*(wheels[0]<0?p.bendDown:p.bendUp):0;
         constexpr double spread[]={-.055,-.030,-.010,.015,.035,.055};
@@ -370,6 +652,9 @@ struct Engine {
             double target=bar*(1+spread[i]*p.bendSpread*.01)+a.bend;
             shifts[i]+=(target-shifts[i])*(a.age?glide:1.);
             double shift=shifts[i]+vibrato;
+            const auto& intent=hand.strings[i];
+            if (intent.owner==a.serial && intent.expression!=asWritten && !wheel && !bar && !a.bend)
+                shift+=Performance::vibrato(intent.expression,a.age/rate,intent.mode);
             Patch local=p;
             if (spreadMods) {
                 Patch values=patch(i);
@@ -378,7 +663,11 @@ struct Engine {
                     if (m.pattern) local.*m.key=values.*m.key;
                 }
             }
-            a.prepare(i,local,rate,frames,std::clamp(shift,-48.,48.),controls.touch || (part>=0?sceneManual:manual));
+            // A displaced hammer, pull or tap can follow a note-off in the
+            // same MIDI slice. Avoid a separate fret-lift buzz in that gap.
+            bool joining=intent.queued && intent.technique!=Technique::pick;
+            a.prepare(i,local,rate,frames,std::clamp(shift,-48.,48.),controls.touch || (part>=0?sceneManual:manual),
+                      palm,joining?0:lift,attack,pickup);
             double mid=previousPan*.01;
             double pan=mid+(i*.4-1)*previousWidth*.01*(1-std::abs(mid));
             double left=std::sqrt(std::max(0.,1-pan)), right=std::sqrt(std::max(0.,1+pan));
@@ -390,6 +679,8 @@ struct Engine {
         double wet=plate.count?p.bodyMix*.01:0, dry=std::sqrt(1-wet);
         double bl=std::sqrt(wet*(1-p.pan*.01)),br=std::sqrt(wet*(1+p.pan*.01));
         double step=(p.volume*.01-gain)*(1-std::exp(-frames/(.01*rate)))/frames;
+        tone.set(part>=0?scene.tone:controls.tone,rate);
+        amp.set(part>=0?scene.amp:controls.amp,rate);
         bool roomActive=space && space->room;
         for (int n=0;n<frames;++n) {
             double x=0,y=0;
@@ -406,6 +697,8 @@ struct Engine {
                 double body=plate.tick();
                 x=x*dry+body*bl; y=y*dry+body*br;
             }
+            tone.tick(x,y);
+            amp.tick(x,y);
             if (roomActive) {
                 space->tick(x,y,signal);
                 // The browser starts the new room on the next render slice.

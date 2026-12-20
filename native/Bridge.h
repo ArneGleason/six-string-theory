@@ -99,6 +99,13 @@ inline Edit editCommand(int index,const juce::var& patch,const juce::var& space)
     c.bypass=patch["bypassSide"];
     c.firstKey=patch["timing"]=="First key";
     c.manual=patch["touching"];
+    c.sound.pickup=int(bounded(patch["pickup"],0,std::size(pickups)-1));
+    c.sound.room=c.room;
+    c.sound.wet=c.amount*100;
+    c.sound.palmMute=bounded(patch["palmMute"],0,100);
+    c.sound.contactSounds=int(bounded(patch.getProperty("contactSounds",2),0,2));
+    c.sound.amp=bounded(patch["amp"],0,10);
+    c.sound.tone=bounded(patch.getProperty("tone",5),0,10);
     c.range=bounded(patch.getProperty("memberRange",48),1,48);
     int count=0;
     for (auto& f:fields) {
@@ -137,8 +144,27 @@ struct LatestEdit {
     Edit& current() { return edits[readIndex]; }
 };
 
+// Only the instrument controls belong to a Sound change. Keep the existing
+// host parameter order and leave output, routing, performer and offsets alone.
+inline constexpr int voiceIndices[]={12,13,15,16,17,18,19};
+using VoiceValues=std::array<float,std::size(voiceIndices)>;
+inline VoiceValues voiceValues(const Sound& s) {
+    return {float(s.palmMute*.01),s.contactSounds*.5f,float(s.tone*.1),
+            s.pickup/6.f,float(s.amp*.1),s.room*.25f,float(s.wet*.01)};
+}
+
 // Producers serialize off the render thread. The consumer never waits.
 struct Bridge {
+    // Sound automation can revisit the edited slot with the window closed.
+    // The audio thread never waits for a UI writer or reads the saved JSON.
+    juce::SpinLock voiceLock;
+    int editedIndex=-1;
+    VoiceValues editedVoice{};
+    VoiceValues voiceFor(int index) const {
+        juce::SpinLock::ScopedTryLockType lock(voiceLock);
+        if (lock.isLocked() && editedIndex==index) return editedVoice;
+        return voiceValues(sounds[index]);
+    }
     juce::CriticalSection writers;
     juce::String saved;
     LatestEdit patch, tour;
@@ -154,6 +180,11 @@ struct Bridge {
     void post(const Edit& c,bool restore=false) {
         juce::ScopedLock lock(writers);
         if (restore) ++generation;
+        if (c.section<0) {
+            juce::SpinLock::ScopedLockType voiceGuard(voiceLock);
+            editedVoice=voiceValues(c.sound);
+            editedIndex=c.index;
+        }
         (c.section<0?patch:tour).post(c,generation);
     }
     void post(const Command& c) {
@@ -198,7 +229,7 @@ struct Bridge {
         });
         if (sceneReceived) {
             auto& scene=tour.current();
-            if (scene.generation==applied && engine.track==&tracks[9] && engine.run==scene.run) {
+            if (scene.generation==applied && engine.track==&tracks[tourIndex] && engine.run==scene.run) {
                 // A start and a knob drag can arrive in the same block.
                 if (engine.part<0) engine.schedule(1,true);
                 scene.apply(engine);

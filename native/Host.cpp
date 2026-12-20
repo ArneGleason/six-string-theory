@@ -5,6 +5,7 @@
 #include <fstream>
 #include <iostream>
 #include <numeric>
+#include <thread>
 
 using namespace juce;
 static void check(bool ok,const String& message) {
@@ -76,7 +77,7 @@ static void tourChecks() {
     sst::Bridge bridge;
     sst::Command start;
     start.kind=sst::Command::start;
-    start.index=9;
+    start.index=sst::tourIndex;
     start.section=0;
     start.run=4;
     bridge.post(start);
@@ -221,9 +222,16 @@ static void audit(AudioPluginInstance& plugin,const char* file) {
     auto& sound=parameter(plugin,"Sound");
     auto& quality=parameter(plugin,"Quality");
     check(sound.getNumSteps()==55,"Factory size");
+    auto& contacts=parameter(plugin,"Contact Sounds");
     for (int i=0;i<55;++i) for (int eco:{0,1}) {
         plugin.releaseResources();
         sound.setValueNotifyingHost(i/54.f);
+        // Browser parity uses the unamplified string model with no room.
+        parameter(plugin,"Space Room").setValueNotifyingHost(0);
+        parameter(plugin,"Palm Mute").setValueNotifyingHost(0);
+        parameter(plugin,"Pickup").setValueNotifyingHost(0);
+        parameter(plugin,"Tone").setValueNotifyingHost(.5f);
+        parameter(plugin,"Amp Gain").setValueNotifyingHost(0);
         quality.setValueNotifyingHost(float(eco));
         plugin.prepareToPlay(48000,128);
         AudioBuffer<float> buffer(2,128);
@@ -231,6 +239,8 @@ static void audit(AudioPluginInstance& plugin,const char* file) {
         for (int b=0;b<375;++b) {
             midi.clear();
             buffer.clear();
+            // Match the browser's original pick attack and collision-free release.
+            if (!b || b==282) contacts.setValueNotifyingHost(b?0.f:1.f);
             if (!b || b==282) for (int k:{40,47,52,56,59,64})
                 midi.addEvent(b?MidiMessage::noteOff(1,k):MidiMessage::noteOn(1,k,uint8(100)),0);
             plugin.processBlock(buffer,midi);
@@ -240,6 +250,233 @@ static void audit(AudioPluginInstance& plugin,const char* file) {
         std::cout<<sound.getCurrentValueAsText().toStdString()<<"\n";
     }
     check(audio.good(),"Audit output failed");
+}
+
+struct TestClock final : AudioPlayHead {
+    int64 samples=0;
+    double bpm=100;
+    bool playing=true, looping=false;
+    Optional<PositionInfo> getPosition() const override {
+        PositionInfo p;
+        double beat=samples*bpm/(60*48000);
+        if (looping) {
+            beat=16+std::fmod(beat,4.);
+            p.setIsLooping(true);
+            p.setLoopPoints(LoopPoints{16,20});
+        }
+        p.setTimeInSamples(samples);
+        p.setBpm(bpm);
+        p.setTimeSignature(TimeSignature{4,4});
+        p.setPpqPosition(beat);
+        p.setPpqPositionOfLastBarStart(4*std::floor(beat/4));
+        p.setIsPlaying(playing);
+        return p;
+    }
+};
+
+static void loopEntryChecks(AudioPluginInstance& plugin) {
+    auto& sound=parameter(plugin,"Sound");
+    auto& player=parameter(plugin,"Player");
+    auto& mode=parameter(plugin,"Player Mode");
+    float original=sound.getValue();
+    TestClock clock;
+    plugin.setPlayHead(&clock);
+    auto roll=[&](int block,double bpm,bool looping,bool late,bool attackFirst) {
+        plugin.releaseResources();
+        plugin.prepareToPlay(48000,block);
+        sound.setValueNotifyingHost(sound.getValueForText("Workshop / Bare Wire"));
+        parameter(plugin,"Space Room").setValueNotifyingHost(0);
+        player.setValueNotifyingHost(.5f);
+        mode.setValueNotifyingHost(.5f);
+        clock.bpm=bpm;
+        clock.looping=looping;
+        AudioBuffer<float> audio(2,block);
+        MidiBuffer midi;
+        const double bar=48000.*60*4/bpm;
+        double energy[4][4]={};
+        for (int t=0;t<4*bar;t+=block) {
+            clock.samples=t;
+            clock.playing=t>0 || !late;
+            audio.clear();
+            midi.clear();
+            for (int pass=0;pass<4;++pass) {
+                int offset=int(pass*bar)-t;
+                if (offset<0 || offset>=block) continue;
+                for (int k:{48,52,55}) {
+                    if (pass && !attackFirst) midi.addEvent(MidiMessage::noteOff(1,k),offset);
+                    midi.addEvent(MidiMessage::noteOn(1,k,uint8(96)),offset);
+                    if (pass && attackFirst) midi.addEvent(MidiMessage::noteOff(1,k),offset);
+                }
+            }
+            plugin.processBlock(audio,midi);
+            if (!t) check(audio.getMagnitude(0,2)>.000001f && plugin.getLatencySamples()==0,"Delayed downbeat");
+            for (int i=0;i<block && t+i<4*bar;++i) {
+                int beat=int((t+i)*4/bar);
+                double x=audio.getSample(0,i);
+                energy[beat/4][beat%4]+=x*x;
+            }
+        }
+        for (auto& pass:energy) for (double beat:pass)
+            check(beat>1,"Travis Roll lost a beat at playback start or loop wrap");
+        clock.playing=false;
+        midi.clear();
+        for (int t=0;t<48000;t+=block) plugin.processBlock(audio,midi);
+        check(audio.getMagnitude(0,block)==0,"Player continued after stop");
+    };
+    roll(512,120,true,false,false); // Alternating interior and block-aligned wraps.
+    roll(512,123,true,false,false); // Host truncates fractional sample offsets.
+    roll(128,120,false,true,false); // First chord precedes the play flag.
+    roll(128,120,false,false,true); // Retriggers with a continuous host clock.
+    roll(512,120,true,true,true);
+    plugin.setPlayHead(nullptr);
+    sound.setValueNotifyingHost(original);
+    parameter(plugin,"Space Room").setValueNotifyingHost(0);
+    player.setValueNotifyingHost(0);
+    mode.setValueNotifyingHost(0);
+    plugin.releaseResources();
+    plugin.prepareToPlay(48000,128);
+}
+
+static void touchChecks(AudioPluginInstance& plugin) {
+    auto& palm=parameter(plugin,"Palm Mute");
+    auto& contacts=parameter(plugin,"Contact Sounds");
+    auto& sound=parameter(plugin,"Sound");
+    check(palm.isAutomatable() && palm.getValue()==0,"Palm Mute metadata");
+    check(contacts.isAutomatable() && contacts.getValue()==1 && contacts.getNumSteps()==3 &&
+          contacts.getValueForText("Half")==.5f && contacts.getCurrentValueAsText()=="Full","Contact Sounds choices");
+    auto original=sound.getValue();
+    sound.setValueNotifyingHost(sound.getValueForText("Traditional / Steel String"));
+    parameter(plugin,"Space Room").setValueNotifyingHost(0);
+    auto play=[&](int muteBlock,float contact,float attack=0) {
+        plugin.releaseResources();
+        plugin.prepareToPlay(48000,128);
+        palm.setValueNotifyingHost(0);
+        contacts.setValueNotifyingHost(attack);
+        AudioBuffer<float> audio(2,128);
+        MidiBuffer midi;
+        std::vector<float> samples;
+        midi.addEvent(MidiMessage::noteOn(1,43,uint8(110)),0);
+        for (int b=0;b<140;++b) {
+            if (b==muteBlock) palm.setValueNotifyingHost(1);
+            if (b==100) {
+                contacts.setValueNotifyingHost(contact);
+                midi.addEvent(MidiMessage::noteOff(1,43),0);
+            }
+            audio.clear();
+            plugin.processBlock(audio,midi);
+            midi.clear();
+            auto* data=audio.getReadPointer(0);
+            samples.insert(samples.end(),data,data+128);
+        }
+        return samples;
+    };
+    auto dry=play(-1,0),held=play(30,0),muted=play(0,0),lifted=play(-1,1);
+    auto full=play(-1,1,1),half=play(-1,1,.5f);
+    // Steel String gathers chords for 30 ms before the first pick.
+    check(!std::equal(full.begin(),full.begin()+20*128,lifted.begin()),"Missing pick contact");
+    check(std::equal(full.begin()+20*128,full.end(),lifted.begin()+20*128),"Attack changed sustain or release");
+    check(half!=full && half!=lifted,"Missing half contact");
+    auto energy=[](const auto& x) {
+        auto start=x.begin()+80*128;
+        return std::inner_product(start,start+20*128,start,0.);
+    };
+    check(std::equal(dry.begin(),dry.begin()+30*128,held.begin()),"Premature palm automation");
+    check(energy(muted)<energy(held) && energy(held)<.1*energy(dry),"Held note palm damping");
+    check(std::equal(dry.begin(),dry.begin()+100*128,lifted.begin()) && dry!=lifted,"Fret Lift at release");
+    sound.setValueNotifyingHost(original);
+    plugin.releaseResources();
+    plugin.prepareToPlay(48000,128);
+}
+
+static void playerChecks(AudioPluginInstance& plugin) {
+    auto& player=parameter(plugin,"Player");
+    check(player.isAutomatable() && player.getNumSteps()==7 && player.getValue()==0,"Player metadata");
+    auto& mode=parameter(plugin,"Player Mode");
+    check(mode.isAutomatable() && mode.getNumSteps()==3 && mode.getValue()==0,"Mode metadata");
+    TestClock clock;
+    plugin.setPlayHead(&clock);
+    AudioBuffer<float> audio(2,128);
+    MidiBuffer midi;
+    for (double bpm:{100.,150.}) {
+        plugin.releaseResources();
+        plugin.prepareToPlay(48000,128);
+        player.setValueNotifyingHost(1.f/6);
+        clock.bpm=bpm;
+        clock.samples=int64(48000*30/bpm);
+        midi.addEvent(MidiMessage::noteOn(1,64,uint8(100)),0);
+        int first=-1;
+        for (int b=0;b<24;++b) {
+            audio.clear();
+            plugin.processBlock(audio,midi);
+            midi.clear();
+            for (int j=0;j<128 && first<0;++j)
+                if (std::abs(audio.getSample(0,j))>1e-6) first=b*128+j;
+            clock.samples+=128;
+        }
+        check(std::abs(first-48000*60*.06/bpm)<=2,"Host tempo or offbeat displacement");
+        player.setValueNotifyingHost(.5f);
+        plugin.processBlock(audio,midi);
+        check(audio.getMagnitude(0,128)>.001f,"Player switch silenced ringing note");
+        midi.addEvent(MidiMessage::noteOff(1,64),0);
+        for (int b=0;b<180;++b) {
+            clock.samples+=128;
+            plugin.processBlock(audio,midi);
+            midi.clear();
+        }
+        check(audio.getMagnitude(0,128)==0,"Note survived release across player change");
+    }
+    plugin.setPlayHead(nullptr);
+    player.setValueNotifyingHost(0);
+    plugin.releaseResources();
+    plugin.prepareToPlay(48000,128);
+}
+
+// Offline listening fixture. Give each player the same piano roll and sound.
+static void playerStudy(AudioPluginInstance& plugin,const char* input,const char* output) {
+    MidiFile score;
+    FileInputStream stream(File::getCurrentWorkingDirectory().getChildFile(input));
+    check(score.readFrom(stream) && score.getNumTracks()==1,"Expected a single MIDI track");
+    score.convertTimestampTicksToSeconds();
+    auto& track=*score.getTrack(0);
+    TestClock clock;
+    plugin.setPlayHead(&clock);
+    auto& sound=parameter(plugin,"Sound");
+    sound.setValueNotifyingHost(sound.getValueForText("Traditional / Steel String"));
+    check(sound.getCurrentValueAsText().contains("Steel String"),"Study sound");
+    auto& player=parameter(plugin,"Player");
+    std::ofstream file(output,std::ios::binary);
+    auto& mode=parameter(plugin,"Player Mode");
+    for (int i=0;i<player.getNumSteps();++i) for (int slot=0;slot<(i?3:1);++slot) {
+        plugin.releaseResources();
+        plugin.prepareToPlay(48000,128);
+        player.setValueNotifyingHost(float(i)/(player.getNumSteps()-1));
+        mode.setValueNotifyingHost(slot*.5f);
+        int cursor=0;
+        AudioBuffer<float> audio(2,128);
+        MidiBuffer midi;
+        double energy=0;
+        for (clock.samples=0;clock.samples<480000;clock.samples+=128) {
+            while (cursor<track.getNumEvents()) {
+                auto m=track.getEventPointer(cursor)->message;
+                int at=int(std::round(m.getTimeStamp()*48000)-clock.samples);
+                if (at>=128) break;
+                if (m.isNoteOnOrOff()) midi.addEvent(m,at);
+                ++cursor;
+            }
+            audio.clear();
+            plugin.processBlock(audio,midi);
+            midi.clear();
+            float stereo[256];
+            for (int j=0;j<256;++j) {
+                stereo[j]=audio.getSample(j%2,j/2);
+                energy+=stereo[j]*stereo[j];
+            }
+            file.write(reinterpret_cast<const char*>(stereo),sizeof stereo);
+        }
+        std::cout<<player.getCurrentValueAsText()<<" / "<<sst::styles[i][slot].name<<" RMS "<<std::sqrt(energy/960000)<<std::endl;
+        check(std::isfinite(energy) && energy>1 && file.good(),"Study render");
+    }
+    plugin.setPlayHead(nullptr);
 }
 
 int main(int argc,char** argv) try {
@@ -254,12 +491,20 @@ int main(int argc,char** argv) try {
     check(instance!=nullptr,error);
     auto& plugin=*instance;
     plugin.prepareToPlay(48000,128);
+    // Pedal, pitch and release checks must exclude room reflections.
+    parameter(plugin,"Space Room").setValueNotifyingHost(0);
     if (argc==3 && String(argv[2])=="--pitch") {
         bool ok=pitchcheck::run(plugin,parameter(plugin,"MPE (1-48 semitones)"),parameter(plugin,"Quality"));
         plugin.releaseResources();
         return ok?0:1;
     }
-    if (argc==2) { tourChecks(); hostChecks(plugin); }
+    if (argc==5 && String(argv[2])=="--players") {
+        playerStudy(plugin,argv[3],argv[4]);
+        plugin.releaseResources();
+        return 0;
+    }
+    if (argc==2) { tourChecks(); hostChecks(plugin); playerChecks(plugin); touchChecks(plugin); loopEntryChecks(plugin); }
+    parameter(plugin,"Space Room").setValueNotifyingHost(0);
     check(plugin.getTotalNumOutputChannels()==2 && plugin.acceptsMidi(),"Invalid buses");
     AudioBuffer<float> buffer(2,128);
     MidiBuffer midi;
@@ -289,13 +534,23 @@ int main(int argc,char** argv) try {
     check(quality.getValue()==1 && sound.getValue()==1,"State recall");
     if (argc==2) {
         bridgeChecks();
+        auto& pickup=parameter(plugin,"Pickup");
+        check(pickup.isAutomatable() && pickup.getNumSteps()==std::size(sst::pickups) && pickup.getValue()==0,"Pickup metadata");
+        for (auto& model:sst::pickups) {
+            pickup.setValueNotifyingHost(pickup.getValueForText(model.name));
+            check(pickup.getCurrentValueAsText()==model.name,"Pickup label");
+        }
+        auto& amp=parameter(plugin,"Amp Gain");
+        check(amp.isAutomatable() && amp.getValue()==0 && amp.getValueForText("5")==.5f,"Amp Gain metadata");
+        auto& tone=parameter(plugin,"Tone");
+        check(tone.isAutomatable() && tone.getValue()==.5f && tone.getValueForText("5")==.5f,"Tone metadata");
         // Skip the wrapper's synthetic MIDI CC and bypass parameters.
         const char* names[]={"Sound","Quality","Output (%)","Ring offset","Pick position offset",
                              "Feed offset","Width offset","Side modes offset","Touch string",
-                             "Touch point offset","MPE (1-48 semitones)"};
+                             "Touch point offset","MPE (1-48 semitones)","Player","Palm Mute","Contact Sounds","Player Mode","Tone","Pickup","Amp Gain","Space Room","Space Amount"};
         for (auto name:names) {
             auto& p=parameter(plugin,name);
-            p.setValueNotifyingHost(p.getNumSteps()==2?1.f:p.getNumSteps()==55?35.f/54:.65f);
+            p.setValueNotifyingHost(p.getNumSteps()==2?1.f:p.getNumSteps()==55?35.f/54:p.getNumSteps()==7?4.f/6:p.getNumSteps()==5?.75f:p.getNumSteps()==3?.5f:.65f);
         }
         plugin.processBlock(buffer,midi);
         plugin.getStateInformation(state);
@@ -307,9 +562,34 @@ int main(int argc,char** argv) try {
         for (auto name:names)
             check(std::abs(parameter(*fresh,name).getValue()-parameter(plugin,name).getValue())<1e-5f,
                   String("Fresh instance recall ")+name);
+        // No editor is open. Host Sound changes must recall the complete
+        // voicing without affecting the independent parameters above.
+        std::vector<float> independent;
+        for (auto name:names) independent.push_back(parameter(plugin,name).getValue());
+        for (int index=0;index<55;++index) {
+            sound.setValueNotifyingHost(index/54.f);
+            std::thread([&]{ plugin.processBlock(buffer,midi); }).join();
+            MemoryBlock selected;
+            plugin.getStateInformation(selected);
+            fresh->setStateInformation(selected.getData(),int(selected.getSize()));
+            auto expected=sst::voiceValues(sst::sounds[index]);
+            for (size_t j=0;j<expected.size();++j) {
+                auto label=names[sst::voiceIndices[j]];
+                auto value=parameter(*fresh,label).getValue();
+                check(std::abs(parameter(plugin,label).getValue()-value)<1e-5,
+                      String(sst::sounds[index].name)+" stale host control "+label);
+                check(std::abs(value-expected[j])<1e-5,
+                      String(sst::sounds[index].name)+" recall "+label+" "+String(value)+" vs "+String(expected[j]));
+            }
+            for (int j:{1,2,3,4,5,6,7,8,9,10,11,14})
+                check(std::abs(parameter(plugin,names[j]).getValue()-independent[j])<1e-5f,
+                      String("Changed independent control ")+names[j]);
+        }
         fresh->releaseResources();
     }
-    if (argc==4 && String(argv[2])=="--audit") audit(plugin,argv[3]);
+    if (argc==4 && String(argv[2])=="--audit") {
+        audit(plugin,argv[3]);
+    }
     if (argc>=3 && String(argv[2])=="--bench") benchmark(plugin,argc>3?argv[3]:nullptr);
     plugin.releaseResources();
     return 0;

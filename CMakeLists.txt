@@ -10,7 +10,7 @@ endif()
 find_program(NODE node REQUIRED)
 add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/Bank.h"
     COMMAND "${NODE}" "${CMAKE_CURRENT_SOURCE_DIR}/native/bank.mjs" "${CMAKE_CURRENT_BINARY_DIR}/Bank.h"
-    DEPENDS native/bank.mjs src/engine.js src/perform.js src/lessons.js VERBATIM)
+    DEPENDS native/bank.mjs native/repertoire.js src/engine.js src/perform.js src/lessons.js VERBATIM)
 juce_add_plugin(SixStringTheory
     PRODUCT_NAME "Six String Theory" COMPANY_NAME "Arne Gleason"
     BUNDLE_ID com.arnegleason.sixstringtheory
@@ -24,7 +24,7 @@ target_sources(SixStringTheory PRIVATE native/Plugin.cpp)
 if(APPLE OR WIN32)
     add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/Page.h"
         COMMAND "${NODE}" "${CMAKE_CURRENT_SOURCE_DIR}/native/page.mjs" "${CMAKE_CURRENT_BINARY_DIR}/Page.h"
-        DEPENDS native/page.mjs native/bridge.js SixStrings.html src/engine.js src/editor.js src/perform.js
+        DEPENDS native/page.mjs native/repertoire.js native/bridge.js native/player.html SixStrings.html src/engine.js src/editor.js src/perform.js
                 src/editor.css src/theory.css src/lessons.js src/theory.js VERBATIM)
     target_sources(SixStringTheory PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/Page.h")
     target_link_libraries(SixStringTheory PRIVATE juce::juce_gui_extra)

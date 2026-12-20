@@ -71,7 +71,7 @@
       <select id="pickMode" aria-controls="strumOptions"><option>Manual</option><option>Strum</option></select>
     </div>
     <div class="row"><label for="stroke">Direction</label>
-      <select id="stroke"><option>Alternate</option><option>Down</option><option>Up</option></select>
+      <select id="stroke"><option>Alternate</option><option>Down</option><option>Up</option><option title="Follow string crossings and alternate on the same string">Economy</option></select>
     </div>
     <div class="row bias"><label for="balance">Force balance</label>
       <span aria-hidden="true">↓</span><input type="range" id="balance" min="-100" max="100" value="0" title="Left favours downstrokes, right favours upstrokes. Double-click for even force."><span aria-hidden="true">↑</span>
@@ -316,8 +316,8 @@
 <p>For string controls, click the wave next to On to switch to Spread. Amount sets the range across the strings. Straight rises from low E to high E. Invert reverses it. Mix alternates below and above the centre. Click the six bars to return to the LFO. The same icon stays beside each control when closed. Try Six Currents with Open voicings, then open Side modes → Fine tune and click the bars beside Spacing.</p>
 <p>Try Moving Touch with String crossing. The orange outline marks the next pick position. The pink point moves continuously and affects ringing strings while the damper touches them. Pressure gives light touches extra travel. Use Hold for continuous damping or hold Z in Manual.</p>
 <p>Choose Manual under Picking to play notes directly. Choose Strum to reveal the chord timing controls. Switching back to Manual saves your strum settings for next time.</p>
-<p>Direction works in both modes. Alternate changes direction after each single note or whole chord. Down and Up repeat one direction. Force balance favours downstrokes on the left and upstrokes on the right. Double-click for even force.</p>
-<p>Next outlines the upcoming stroke in mint. Click Down or Up to force one stroke in orange. Click it again to cancel. Alternate continues from the stroke you played. To cue from Bitwig, route notes and stepped MIDI CC 20 pulses to the selected MIDI input. Send 1–63 for down or 64–127 for up before the note. Return to zero between cues. Zero has no effect.</p>
+<p>Direction works in both modes. Alternate changes direction after each single note or whole chord. Down and Up repeat one direction. Economy follows the strings. Moving toward high E picks down, moving toward low E picks up, and repeating the same string reverses the previous stroke. Force balance favours downstrokes on the left and upstrokes on the right. Double-click for even force.</p>
+<p>Next outlines a known upcoming stroke in mint. Economy waits for the next fingering. Click Down or Up to force one stroke in orange. Click it again to cancel. Alternate continues from the stroke you played. To cue from Bitwig, route notes and stepped MIDI CC 20 pulses to the selected MIDI input. Send 1–63 for down or 64–127 for up before the note. Return to zero between cues. Zero has no effect.</p>
 <p>Strum groups keyboard notes arriving within 5 or 30 ms of the first key. First key sounds immediately, then the remaining strings follow the picking direction. Whole chord waits to map every note together. Down sweeps from the lowest string, Up from the highest.</p>
 <p>Per string sets the time between successive sounding strings. The readout shows how many keys arrived together and their timing spread. Try Open voicings for a written chord on the beat. Single written notes and fret clicks stay direct.</p>
 <p>Pan moves the instrument left or right. Width spreads the six strings evenly from bass on the left to treble on the right. The dots beside each string show the actual positions. Moving Pan toward an edge narrows the available spread. Double-click both sliders for the original centred mono sound.</p>

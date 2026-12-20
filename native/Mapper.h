@@ -4,6 +4,7 @@
 #include <cmath>
 
 namespace sst {
+enum class Technique { pick, hammer, pull, tap };
 struct Note {
     int key = -1, channel = 0;
     double velocity = 0;
@@ -16,6 +17,14 @@ using Grip = std::array<int, 6>;
 struct Mapper {
     Grip open {40,45,50,55,59,64};
     double position = 2;
+
+    // A one-note continuation can reuse its previous string only if the
+    // actual fret is playable. A second hand must not move the neck position.
+    int continuation(const Note& note,int string,bool fretted) const {
+        if (note.pin>=0 && note.pin!=string) return -1;
+        int f=note.key-open[string];
+        return f>=int(fretted) && f<=24?f:-1;
+    }
 
     Grip assign(const Note* notes, int count, Grip held,bool fretted=false,int reserved=-1) {
         struct Candidate { int string, fret; double cost; };

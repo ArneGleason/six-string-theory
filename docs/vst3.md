@@ -6,6 +6,14 @@ VST is a registered trademark of Steinberg Media Technologies GmbH. This softwar
 
 This is a stereo instrument with MIDI input. For the PC build, skip to [Windows x64](#windows-x64). The following instructions cover Apple Silicon. The browser edition remains independently playable. See the [feature audit](#browser-to-vst-audit) and [current parity results](vst3-parity.md) before comparing versions.
 
+## Player loop preview
+
+The VST3 adds nine automatable parameters in order, **Player**, **Palm Mute**, **Contact Sounds**, **Player Mode**, **Tone**, **Pickup**, **Amp Gain**, **Space Room** and **Space Amount**. It also adds **Economy** picking. The Mac editor includes four Electric variations, thirteen loop choices and a 64-bar song called **One More Turn**. The 55-step Sound parameter retains its old mapping. Select the four Electric variations from the editor’s sound library. They use the Bare Wire host slot and save in project state.
+
+Projects saved before the pickup and tone controls open with Original pickup and Tone at 5. Projects saved before the combo open with Amp off. Projects from the combo preview recover the room from the editor snapshot. The next sound selection recalls the full voicing. Both the editor and the host Sound control recall pickup, tone, gain, palm mute, contact level, room and room amount. Player, Player Mode, controller settings, Quality, Output, audition loop and automation offsets remain independent. The browser edition keeps its previous bank and scores.
+
+All 13 audition loops follow Player and Player Mode during playback. As written restores each loop’s original performance. See [Players](player-personalities.md) for the listening test and control ranges. The browser parity check uses Full for attacks, Off for releases and zero Palm Mute to match the browser model. The build and audit below describe the earlier RC1 baseline.
+
 ## Build locally
 
 RC1 used [JUCE 8.0.12 plus four commits](https://github.com/juce-framework/JUCE/tree/501c07674e1ad693085a7e7c398f205c2677f5da) at `501c07674e1ad693085a7e7c398f205c2677f5da`, CMake 4.3.2, Apple Clang 21 from Command Line Tools and Node 25.8.1. Use an existing local JUCE checkout at that revision. JUCE is a separate build dependency and is omitted from the project source ZIP. Run from the project root in a fresh build directory outside host scan paths.

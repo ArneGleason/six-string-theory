@@ -990,3 +990,22 @@ test('a held note fades into phase with the full-depth version and bypass restor
   assert.equal(live.snapshot().strings[2].serial,1)
   assert.equal(live.target.sideModes,200)
 })
+
+test('Economy follows the mapped string, reverses on repeats and respects a one-stroke cue',()=>{
+  const s=new Instrument(48000,{...presets[0],stroke:'Economy',balance:50,force:80})
+  const pick=(pitch,pin,direction)=>{
+    on(s,pitch,1,pin)
+    assert.equal(s.strings[pin].direction,direction)
+    assert.equal(s.strings[pin].force,direction==='Down'?.75:1.25)
+    off(s,1)
+  }
+  pick(55,0,'Down')
+  pick(50,1,'Down')
+  pick(52,2,'Down')
+  pick(54,2,'Up')
+  pick(49,1,'Up')
+  pick(40,0,'Up')
+  s.message({type:'cue',direction:'Up'})
+  pick(55,3,'Up')
+  pick(56,3,'Down')
+})

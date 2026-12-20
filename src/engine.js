@@ -466,7 +466,7 @@ function sixStringModel(){
       this.pending=Array(6).fill(null)
       this.group=null
       this.lastGroup=null
-      this.lastStroke=null
+      this.lastStroke=null;this.lastString=-1
       this.cue=null
     }
     configureMods(){
@@ -496,15 +496,21 @@ function sixStringModel(){
         this.target[key]=modValue(key,this.base[key],amount,Math.sin(tau*phase))
       }
     }
-    nextStroke(){
+    nextStroke(low,high){
       if(this.cue)return this.cue
+      if(this.target.stroke==='Economy'){
+        if(low==null)return 'Economy'
+        if(this.lastString<0||low>this.lastString)return 'Down'
+        if(high<this.lastString)return 'Up'
+        return this.lastStroke==='Down'?'Up':'Down'
+      }
       if(this.target.stroke==='Alternate')return this.lastStroke==='Down'?'Up':'Down'
       return this.target.stroke
     }
     // Commit once per playable gesture, never once per string. Keep the
     // accent with queued contacts even if a new cue arrives mid-sweep.
-    beginStroke(){
-      const direction=this.nextStroke()
+    beginStroke(low,high){
+      const direction=this.nextStroke(low,high)
       this.cue=null
       this.lastStroke=direction
       const bias=limit(this.target.balance,-100,100)/200
@@ -593,7 +599,10 @@ function sixStringModel(){
         else this.dropped++
       }
       if(!order.length)return -1
-      const pick=group?.pick??this.beginStroke()
+      const strings=order.map(j=>frets[j].i)
+      const low=Math.min(...strings),high=Math.max(...strings)
+      const pick=group?.pick??this.beginStroke(low,high)
+      this.lastString=pick.direction==='Up'?low:high
       if(group)group.pick=pick
       if(gap)order.sort((a,b)=>(frets[a].i-frets[b].i)*(pick.direction==='Up'?-1:1))
       for(let k=0;k<order.length;k++){
@@ -666,7 +675,7 @@ function sixStringModel(){
           this.tourPart=m.part
           this.tourGain=m.trim
           if(m.space)this.setSpace(m.space)
-          this.lastStroke=null
+          this.lastStroke=null;this.lastString=-1
           // From silence, place the very first pick at the tour width.
           // Keep the usual pan glide if a previous note is still audible.
           if(m.value.width!==undefined&&!this.strings.some(a=>a.live))this.p.width=m.value.width
@@ -708,7 +717,7 @@ function sixStringModel(){
         if(m.mute&&this.space.tail)this.space.mute=true
         this.muting=m.type==='stop'
         this.cancelStrum()
-        this.lastStroke=null
+        this.lastStroke=null;this.lastString=-1
         if(m.type==='stop')this.cue=null
         this.song=null;this.frame=0;this.cursor=0;this.mapper=new Mapper()
         if(restoreSpace)this.setSpace(this.playerSpace)
@@ -826,7 +835,7 @@ function sixStringModel(){
         }
         const song=this.song
         if(song){
-          if(this.frame>=song.frames){this.frame=0;this.cursor=0;this.lastStroke=null}
+          if(this.frame>=song.frames){this.frame=0;this.cursor=0;this.lastStroke=null;this.lastString=-1}
           while(this.cursor<song.events.length&&song.events[this.cursor].at<=this.frame)
             this.message(song.events[this.cursor++])
         }

@@ -20,7 +20,7 @@ for(const event of ['pointermove','pointerleave'])
 const vst=window.__JUCE__.backend
 let revision=0
 const sendNative=message=>vst.emitEvent('sst',{...message,revision})
-let bankDirty=false
+let bankDirty=false,recallPending=false
 const vstStorage={
   values:{},
   getItem(key){return this.values[key]??null},
@@ -58,16 +58,195 @@ function saveEditor(){
     const player=slots[active]
     if(showPreview&&lightsDirty)repaintEditor()
     const index=sounds.factory.findIndex(s=>s.patch.name===player.name)
-    if(!tourPatch&&index>=0)hostIndex=index
+    if(!tourPatch&&index>=0)hostIndex=sounds.factory[index].baseIndex??index
     edited={index:hostIndex,patch:structuredClone(player)}
     const controls=[hostIndex,economy,+$('volume').value,mpe]
     const changed=controls.map((v,i)=>v!==lastControls[i])
     lastControls=controls
-    sendNative({type:'state',changed,state:{index:hostIndex,patch:tourPatch?{...player,memberRange,touching:false}:livePatch(),volume:+$('volume').value,
+    const recall=recallPending
+    recallPending=false
+    sendNative({type:'state',changed,recall,state:{index:hostIndex,patch:tourPatch?{...player,memberRange,touching:false}:livePatch(),volume:+$('volume').value,
       economy,mpe,slots,active,previous,mine,phrase:$('phrase').value,open,space:beforeTourSpace??readSpace()}})
   })
 }
-function syncHost([index,eco,level,mode],saved){
+let playerModes,displayedPlayer=-1,modeSlot=0
+function showPlayer(index,slot=modeSlot){
+  modeSlot=slot
+  const modes=$('playerMode')
+  if(displayedPlayer!==index){
+    modes.replaceChildren(...playerModes[index].map(name=>new Option(name)))
+    modes.disabled=!index
+    $('modeLabel').className=index?'':'inactive'
+    displayedPlayer=index
+  }
+  modes.selectedIndex=index?slot:0
+  $('modeName').textContent=modes.value
+  $('modeLabel').title=index?'Player Mode '+['I','II','III'][slot]+' · '+modes.value:'Choose a player to use modes'
+  const menu=$('player')
+  menu.selectedIndex=index
+  $('playerName').textContent=menu.value
+  $('playerStrip').style.setProperty('--portrait',['#a4b0b1','#ffad60','#87e1ca','#ffda83','#ffabbf','#c2a8ff','#ffcb78'][index])
+  $('playerStrip').title=[
+    'Use the original MIDI and picking settings',
+    'Punchy downstrokes, lighter returns and a late eighth',
+    'Spare bass and treble replies with room between strokes',
+    'Alternating thumb and fingers with a ringing top line',
+    'Slow sweeps, economy picking and expressive vibrato',
+    'Short, syncopated strokes and a muted finish',
+    'Hammer-ons, pull-offs and two-hand taps for wide reaches'
+  ][index]+' · Host MIDI'
+  Array.from($('portraits').children).forEach((g,i)=>g.style.display=i===index?'':'none')
+}
+function setupPlayers(names,modes){
+  playerModes=modes
+  displayedPlayer=-1
+  $('playerMode').onchange=()=>{
+    const index=$('playerMode').selectedIndex
+    showPlayer($('player').selectedIndex,index)
+    sendNative({type:'playerMode',index})
+  }
+  const menu=$('player')
+  menu.replaceChildren(...names.map(name=>new Option(name)))
+  const choose=index=>{
+    showPlayer(index)
+    sendNative({type:'player',index})
+  }
+  menu.onchange=()=>choose(menu.selectedIndex)
+  $('playerPrev').onclick=()=>choose((menu.selectedIndex+names.length-1)%names.length)
+  $('playerNext').onclick=()=>choose((menu.selectedIndex+1)%names.length)
+}
+const rooms=['Dry','Booth','Studio','Small Hall','Large Hall']
+let hostVoice={tone:5,pickup:0,amp:0,palmMute:0,contactSounds:2,space:{room:'Dry',amount:0}},hostPlayer=0,hostMode=0
+const voiceDials={}
+function displayVoice(p){
+  voiceDials.tone.show(p.tone??5)
+  voiceDials.amp.show(p.amp??0)
+  $('pickup').selectedIndex=p.pickup??0
+  if(!palmDragging)showPalm(p.palmMute)
+  showContacts(p.contactSounds)
+  showSpace(p.space)
+}
+function recallVoice(p){
+  // Older banks lack some controls. Use predictable, dry defaults.
+  hostVoice={pickup:p.pickup??0,tone:p.tone??5,amp:p.amp??0,palmMute:p.palmMute??0,
+    contactSounds:p.contactSounds??2,space:p.space??{room:'Dry',amount:0}}
+  Object.assign(p,hostVoice)
+  displayVoice(hostVoice)
+  // Send the complete patch and its host parameters together in saveEditor.
+  recallPending=true
+}
+function setupVoiceDial(key,home){
+  const dial=$(key)
+  let drag=null,value=home
+  function paint(v){
+    value=v
+    const label=v.toFixed(1),off=key==='amp'&&v===0
+    dial.style.setProperty('--angle',(v-5)*27+'deg')
+    dial.setAttribute('aria-valuenow',v)
+    dial.setAttribute('aria-valuetext',key==='amp'?(off?'Bypassed':label):label+(v===5?' neutral':v<5?' warm':' bright'))
+    $(key+'Value').textContent=off?'Off':label
+  }
+  function turn(v){
+    paint(Math.max(0,Math.min(10,Math.round(v*10)/10)))
+    current()[key]=value
+    if(tourPatch){patchChanged();return}
+    hostVoice[key]=value
+    sendNative({type:key+'Value',value})
+    if(!drag){saveEditor();showSound()}
+  }
+  dial.onpointerdown=e=>{
+    if(e.button!==0||drag)return
+    dial.setPointerCapture(e.pointerId)
+    dial.focus()
+    drag={scene:tourPatch,id:e.pointerId,x:e.clientX,y:e.clientY,value}
+    if(!tourPatch)sendNative({type:key+'Begin'})
+  }
+  dial.onpointermove=e=>{
+    const d=drag
+    if(!d||e.pointerId!==d.id||d.scene!==tourPatch)return
+    d.value=Math.max(0,Math.min(10,d.value+(d.y-e.clientY+e.clientX-d.x)/(e.shiftKey?64:14.4)))
+    d.x=e.clientX;d.y=e.clientY
+    turn(d.value)
+  }
+  dial.onlostpointercapture=dial.onblur=()=>{
+    if(!drag)return
+    const scene=drag.scene
+    drag=null
+    if(!scene){sendNative({type:key+'End'});saveEditor();showSound()}
+  }
+  dial.ondblclick=()=>turn(home)
+  dial.onkeydown=e=>{
+    const delta={ArrowUp:.1,ArrowRight:.1,ArrowLeft:-.1,ArrowDown:-.1,Home:-10,End:10}
+    if(!Object.hasOwn(delta,e.key))return
+    e.preventDefault()
+    turn(value+delta[e.key])
+  }
+  voiceDials[key]={show(v){if(!drag||drag.scene!==tourPatch)paint(v)},read(v){return drag?value:v}}
+}
+let palmDragging=false
+function showPalm(value){
+  $('palmMute').value=value
+  $('palmMuteValue').textContent=Math.round(value)+'%'
+}
+function showContacts(index){
+  Array.from($('contactSounds').children).forEach((button,i)=>button.setAttribute('aria-pressed',i===index))
+}
+function setupTouchControls(pickups){
+  document.querySelector('.pickMain').after($('touchControls').content)
+  setupVoiceDial('tone',5)
+  setupVoiceDial('amp',0)
+  const pickup=$('pickup')
+  pickup.replaceChildren(...pickups.map(name=>new Option(name)))
+  pickup.onchange=()=>{
+    const index=pickup.selectedIndex
+    current().pickup=index
+    if(tourPatch){patchChanged();return}
+    hostVoice.pickup=index
+    sendNative({type:'pickup',index})
+    saveEditor();showSound()
+  }
+  palmDragging=false
+  const slider=$('palmMute')
+  let palmScene=null
+  slider.onpointerdown=e=>{
+    if(e.button!==0||palmDragging)return
+    slider.setPointerCapture(e.pointerId)
+    palmDragging=true
+    palmScene=tourPatch
+    if(!palmScene)sendNative({type:'palmBegin'})
+  }
+  slider.onlostpointercapture=slider.onblur=()=>{
+    if(!palmDragging)return
+    palmDragging=false
+    if(!palmScene){sendNative({type:'palmEnd'});saveEditor();showSound()}
+  }
+  slider.oninput=()=>{
+    if(palmDragging&&palmScene!==tourPatch)return
+    const value=+slider.value
+    current().palmMute=value
+    showPalm(value)
+    if(tourPatch){patchChanged();return}
+    hostVoice.palmMute=value
+    sendNative({type:'palmValue',value})
+    if(!palmDragging){saveEditor();showSound()}
+  }
+  slider.ondblclick=()=>{slider.value=slider.defaultValue;slider.oninput()}
+  Array.from($('contactSounds').children).forEach((button,index)=>{
+    button.onclick=()=>{
+      showContacts(index)
+      current().contactSounds=index
+      if(tourPatch){patchChanged();return}
+      hostVoice.contactSounds=index
+      sendNative({type:'contactSounds',index})
+      saveEditor();showSound()
+    }
+  })
+}
+function syncHost([index,eco,level,mode,playerIndex,palm,contacts,slot,tone=5,pickup=0,amp=0,room=0,wet=0],saved){
+  hostVoice={pickup,tone:voiceDials.tone.read(tone),amp:voiceDials.amp.read(amp),
+    palmMute:palmDragging?hostVoice.palmMute:palm,contactSounds:contacts,
+    space:{room:rooms[room],amount:Math.round(wet)}}
+  hostPlayer=playerIndex;hostMode=slot
   restoring=true
   try{
     if(saved!==undefined){
@@ -78,10 +257,9 @@ function syncHost([index,eco,level,mode],saved){
       if(!saved){
         active=0;mine=[];menuBank=null
         previous.fill(null)
-        slots[1]=structuredClone(presets[2])
+        slots[1]=structuredClone(sounds.factory[2].patch)
         $('phrase').value=scores.findIndex(([name])=>name===openingPhrase)
         $('memberRange').value=48
-        showSpace({room:'Dry',amount:22})
         vstStorage.setItem('six-string-theory.user-bank.v1',sounds.encode([]))
       }
     }
@@ -94,12 +272,18 @@ function syncHost([index,eco,level,mode],saved){
       slots.splice(0,2,...saved.slots)
       previous.splice(0,2,...saved.previous)
       $('phrase').value=saved.phrase
-      showSpace(saved.space)
       menuBank=null
     }
     if(saved!==undefined)lastRange=+$('memberRange').value
     const switched=!initialized||index!==hostIndex||saved!==undefined
     if(switched)slots[active]=structuredClone(edited?.index===index?edited.patch:sounds.factory[index].patch)
+    Object.assign(slots[active],hostVoice)
+    if(tourPatch)beforeTourSpace=hostVoice.space
+    else{
+      displayVoice(hostVoice)
+      showPlayer(hostPlayer,hostMode)
+      if(!switched)showSound()
+    }
     hostIndex=index
     if(switched||economy!==eco){economy=eco;showQuality()}
     if(switched||mpe!==mode){mpe=mode;showRouting()}
@@ -127,7 +311,9 @@ function readState(json){
     return s
   }catch{return null}
 }
-vst.addEventListener('init',([values,json,version])=>{
+vst.addEventListener('init',([values,json,version,names,modes,pickups])=>{
+  setupTouchControls(pickups)
+  setupPlayers(names,modes)
   revision=version
   syncHost(values,readState(json))
 })
@@ -189,8 +375,31 @@ function pluginBackend(observer){
     animate(performance.now())
   })
   return {
+    phraseLabel(title){
+      const demo=playerLoops[title]
+      if(!demo&&displayedPlayer<=0)return title
+      const player=displayedPlayer>0?displayedPlayer:demo.player
+      const mode=displayedPlayer>0?modeSlot:demo.mode
+      return $('player').options[player].text+' · '+playerModes[player][mode]
+    },
+    recall:recallVoice,
+    section(p){
+      displayVoice(p??hostVoice)
+      const cue=p?tour.sections[tourIndex]:null
+      showPlayer(cue?cue[5]:hostPlayer,cue?cue[6]:hostMode)
+      $('playerStrip').inert=!!p
+      if(!p)Object.assign(slots[active],hostVoice)
+    },
     bank(json){sendNative(json===undefined?{type:'importBank'}:{type:'exportBank',json})},
-    space:patchChanged,
+    space(room,amount){
+      current().space={room,amount}
+      if(!tourPatch){
+        hostVoice.space=current().space
+        sendNative({type:'space',room:rooms.indexOf(room),amount})
+        showSound()
+      }
+      patchChanged()
+    },
     guide(open){if(open){if(playing)stop();else sendNative({type:'stop'})}},
     lesson(chapter,time){sendNative(chapter==null?{type:'stop'}:{type:'guide',chapter,time})},
     async send(m){

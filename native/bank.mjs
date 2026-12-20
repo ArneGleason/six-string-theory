@@ -2,12 +2,13 @@
 import {readFileSync, writeFileSync} from 'node:fs'
 const code = ['engine','perform','lessons'].map(n =>
   readFileSync(new URL('../src/'+n+'.js', import.meta.url),'utf8')).join('\n')
-const {factory,ranges,scores,sequence,tourSequence,chapters} = Function(code+';return {chapters:theoryLessons(),scores,sequence,tourSequence,factory:presetStore().factory,ranges:sixStringModel().ranges}')()
+const extra=readFileSync(new URL('repertoire.js',import.meta.url),'utf8')
+const {factory,ranges,tour,scores,sequence,tourSequence,chapters,playerLoops} = Function(code+'\n'+extra+';return {tour,playerLoops,chapters:theoryLessons(),scores,sequence,tourSequence,factory:presetStore().factory,ranges:sixStringModel().ranges}')()
 const choices = {
   source:['Pluck','Strike'], path:['Off','Hold','Climb','Feedback'],
   upperBeats:['Original','Smooth','Slow'], damping:['Normal','Held only','Fretted only'],
   damper:['Manual','Hold','Timed touch','Full stop'], body:['Off','Shared','Separate'],
-  stroke:['Alternate','Down','Up']
+  stroke:['Alternate','Down','Up','Economy']
 }
 const keys = [...Object.keys(ranges),'octave','gather','bendUp','bendDown','bendSpread','vibRate','vibDepth',...Object.keys(choices)]
 const limits={...ranges,octave:[-2,0],gather:[0,30],bendUp:[0,24],bendDown:[0,36],
@@ -17,6 +18,7 @@ const fields=keys.map(k=>{
   const [lo,hi]=limits[k]??[0,choicesForKey.length-1]
   return '{"'+k+'",&Patch::'+k+','+lo+','+hi+','+JSON.stringify(choicesForKey).replace('[','{').replace(']','}')+'}'
 })
+const rooms=['Dry','Booth','Studio','Small Hall','Large Hall']
 function row({bank,patch:p}){
   const values = keys.map(k=>{
     const v = choices[k] ? choices[k].indexOf(p[k]) : k==='volume'?75:p[k]
@@ -28,7 +30,7 @@ function row({bank,patch:p}){
     const mode = ['Straight','Invert','Mix'].indexOf(m.mode)+1
     return '{&Patch::'+k+','+[...ranges[k],m.amount,m.speed??0,mode].join(',')+'}'
   })
-  return '{'+[JSON.stringify(bank),JSON.stringify(p.name),'{'+values.join(',')+'}', '{'+mods.join(',')+'}'].join(',')+'}'
+  return '{'+[JSON.stringify(bank),JSON.stringify(p.name),'{'+values.join(',')+'}', '{'+mods.join(',')+'}',p.pickup??0,p.tone??5,p.amp??0,p.palmMute??0,p.contactSounds??2,rooms.indexOf(p.space?.room??'Dry'),p.space?.amount??0].join(',')+'}'
 }
 // Export time in seconds, keeping the score independent of the host rate.
 const scale=1e9
@@ -55,9 +57,10 @@ const tracks=songs.map((song,index)=>{
   for(const e of song.events){
     const time=e.at/scale
     if(e.type==='patch'){
-      if(index===9)sections.push(events.length)
-      const room=['Dry','Booth','Studio','Small Hall','Large Hall'].indexOf(e.space.room)
-      cues.push('{'+[row({bank:'Tour',patch:e.value}),e.trim,room,e.space.amount*.01].join(',')+'}')
+      const [, , , , ,player=0,mode=0]=index===scores.length?tour.sections[e.part]:[]
+      if(index===scores.length)sections.push(events.length)
+      const room=rooms.indexOf(e.space.room)
+      cues.push('{'+[row({bank:'Tour',patch:e.value}),e.trim,room,e.space.amount*.01,player,mode].join(',')+'}')
       events.push([time,e.part,0,0,0,-1])
     }else if(e.type==='on'){
       e.notes.forEach((note,i)=>{
@@ -71,23 +74,28 @@ const tracks=songs.map((song,index)=>{
     }
   }
   tables.push('inline constexpr Event score'+index+'[]={'+events.map(e=>'{'+e.join(',')+'}').join(',\n')+'};')
-  return '{score'+index+','+events.length+','+song.frames/scale+'}'
+  const loop=playerLoops[song.name]
+  return '{score'+index+','+[events.length,song.frames/scale,loop?.player??0,loop?.mode??0,song.bpm??0].join(',')+'}'
 })
 writeFileSync(process.argv[2],`#pragma once
 namespace sst {
 struct Patch { double ${keys.join(', ')}; };
 struct Mod { double Patch::*key; double low, high, depth, speed; int pattern; };
-struct Sound { const char *bank, *name; Patch patch; Mod mods[${keys.length+1}]; };
+struct Sound { const char *bank, *name; Patch patch; Mod mods[${keys.length+1}]; int pickup=0; double tone=5,amp=0,palmMute=0; int contactSounds=2,room=0; double wet=0; };
 struct Field { const char* name; double Patch::*key; double low,high; const char* choices[5]; };
 inline constexpr Field fields[] = {
 ${fields.join(',\n')}
 };
 inline constexpr Sound sounds[] = {
-${factory.map(row).join(',\n')}
+${factory.filter(s=>s.baseIndex===undefined).map(row).join(',\n')}
+};
+inline constexpr Sound variations[] = {
+${factory.filter(s=>s.baseIndex!==undefined).map(row).join(',\n')}
 };
 struct Event { double time; int part,key,id; double velocity; int pin; bool last=false; };
-struct Track { const Event* events; int length; double duration; };
-struct Cue { Sound sound; double trim; int room; double wet; };
+inline constexpr int tourIndex=${scores.length};
+struct Track { const Event* events; int length; double duration; int player=0,mode=0; double bpm=0; };
+struct Cue { Sound sound; double trim; int room; double wet; int player,mode; };
 ${tables.join('\n')}
 inline constexpr Track tracks[]={${tracks.join(',')}};
 inline constexpr Cue cues[]={${cues.join(',\n')}};

@@ -300,19 +300,31 @@ function loadSound(name){
   if(!entry)return
   if(!previous[active]||isEdited(current()))previous[active]=current()
   slots[active]=structuredClone(entry.patch)
+  backend.recall?.(current())
   if(JSON.stringify(previous[active])===JSON.stringify(slots[active]))previous[active]=null
   apply()
 }
 function returnSound(){
   if(!previous[active])return
   slots[active]=previous[active]
+  backend.recall?.(current())
   previous[active]=null
   apply()
 }
 function baseline(p){return lookup(p.name)?.patch||presets[0]}
 function isEdited(p){
   const def=baseline(p)
-  return Object.keys(def).some(k=>k==='mods'?JSON.stringify(def.mods)!==JSON.stringify(p.mods):def[k]!==p[k])
+  for(const key of Object.keys(def)){
+    const a=def[key],b=p[key]
+    if(key==='space'){
+      if(a.room!==b?.room||Math.abs(a.amount-b.amount)>.0001)return true
+    }else if(key==='mods'){
+      if(JSON.stringify(a)!==JSON.stringify(b))return true
+    }else if(typeof a==='number'&&typeof b==='number'){
+      if(Math.abs(a-b)>.0001)return true
+    }else if(a!==b)return true
+  }
+  return false
 }
 function switchSound(step){
   const menu=$('preset')
@@ -507,7 +519,7 @@ $('bankFile').onchange=async e=>{
   catch(error){$('libInfo').textContent=saveMessage(error)}
   e.target.value=''
 }
-for(const [i,id] of ['a','b'].entries())$(id).onclick=()=>{if(tourPatch)stop();active=i;apply()}
+for(const [i,id] of ['a','b'].entries())$(id).onclick=()=>{if(tourPatch)stop();active=i;backend.recall?.(current());apply()}
 $('copy').onclick=()=>{slots[1-active]=structuredClone(current());previous[1-active]=null;remember();$('status').textContent=active?'Copied B to A':'Copied A to B'}
 $('volume').oninput=()=>send({type:'patch',value:{volume:+$('volume').value}})
 function updateSpace(sendChange=true){
@@ -557,6 +569,7 @@ function showSection(i){
   beforeTourSpace??=readSpace()
   tourIndex=i
   tourPatch=sectionPatch(i,structuredClone(lookup(tour.sections[i][1]).patch))
+  backend.section?.(tourPatch)
   showSpace(tour.sections[i][3])
   $('tourPart').value=i
   $('tourPrev').disabled=i===0
@@ -572,6 +585,7 @@ function startTour(part){
 function leaveTour(){
   if(!tourPatch)return
   tourPatch=null;tourIndex=-1
+  backend.section?.(null)
   showSpace(beforeTourSpace)
   beforeTourSpace=null
   refresh()
@@ -583,7 +597,7 @@ $('tourNext').onclick=()=>startTour(tourIndex+1)
 $('tourKeep').onclick=()=>{
   const kept=tourPatch
   stop()
-  previous[active]=slots[active];slots[active]=kept;apply()
+  previous[active]=slots[active];slots[active]=kept;backend.recall?.(kept);apply()
 }
 function start(){
   showPreview=false;playing=true;selected=-1;transport()
@@ -1115,7 +1129,7 @@ function display(){
     group.count+' key'+(group.count===1?'':'s')+' · '+Number(group.span.toFixed(1))+' ms')
   put($('hand'),'Hand position '+position.toFixed(1)+' · Click any fret to play')
   const [title,,bars]=scores[+$('phrase').value]
-  put($('status'),tourPatch?tour.name+' · '+tourPatch.name:showPreview?'Ready · Press Play to audition':running?'Playing · '+title:count?'Live input':'Ready')
+  put($('status'),tourPatch?tour.name+' · '+tourPatch.name:showPreview?'Ready · Press Play to audition':running?'Playing · '+(backend.phraseLabel?.(title)??title):count?'Live input':'Ready')
   if(tourPatch)showTourTime(view.elapsed)
   else put($('bar'),'Bar '+(1+Math.floor(progress*bars)))
   document.querySelector('.progress i').style.width=progress*100+'%'
