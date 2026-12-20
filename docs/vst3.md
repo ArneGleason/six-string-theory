@@ -8,7 +8,7 @@ This is a stereo instrument with MIDI input. For the PC build, skip to [Windows 
 
 ## Player loop preview
 
-The VST3 adds nine automatable parameters in order, **Player**, **Palm Mute**, **Contact Sounds**, **Player Mode**, **Tone**, **Pickup**, **Amp Gain**, **Space Room** and **Space Amount**. It also adds **Economy** picking. The Mac editor includes four Electric variations, thirteen loop choices and a 64-bar song called **One More Turn**. The 55-step Sound parameter retains its old mapping. Select the four Electric variations from the editor’s sound library. They use the Bare Wire host slot and save in project state.
+The VST3 adds nine automatable parameters in order, **Player**, **Palm Mute**, **Contact Sounds**, **Player Mode**, **Tone**, **Pickup**, **Amp Gain**, **Space Room** and **Space Amount**. It also adds **Economy** picking. The Windows and Mac editors include four Electric variations, thirteen loop choices and a 64-bar song called **One More Turn**. The 55-step Sound parameter retains its old mapping. Select the four Electric variations from the editor’s sound library. They use the Bare Wire host slot and save in project state.
 
 Projects saved before the pickup and tone controls open with Original pickup and Tone at 5. Projects saved before the combo open with Amp off. Projects from the combo preview recover the room from the editor snapshot. The next sound selection recalls the full voicing. Both the editor and the host Sound control recall pickup, tone, gain, palm mute, contact level, room and room amount. Player, Player Mode, controller settings, Quality, Output, audition loop and automation offsets remain independent. The browser edition keeps its previous bank and scores.
 
@@ -55,7 +55,7 @@ For a plug-in-only build use `--target SixStringTheory_VST3` on the build comman
 
 ## Windows x64
 
-The PC build uses the same processor, plug-in class IDs, state format, MIDI mapping, factory bank and local editor page as Mac RC1. It embeds the page as UTF-8 bytes to avoid the MSVC string literal limit. JUCE serves it to the Microsoft Edge WebView2 Runtime. The loader is statically linked. The editor requests a writable profile under the user's application data folder, outside the host installation. If JUCE reports WebView2 unavailable, the host gets a generic parameter panel.
+The PC build uses the same processor, plug-in class IDs, state format, MIDI mapping, factory bank and local editor page as the Apple Silicon preview. It embeds the page as UTF-8 bytes to avoid the MSVC string literal limit. JUCE serves it to the Microsoft Edge WebView2 Runtime. The loader is statically linked. The editor requests a writable profile under the user's application data folder, outside the host installation. If JUCE reports WebView2 unavailable, the host gets a generic parameter panel.
 
 Use Visual Studio 2022 with Desktop development with C++ and the Windows SDK, CMake, Node and the same JUCE checkout as above. The build used Node 24.14.0, CMake 4.3.2 and the Microsoft.Web.WebView2 1.0.3485.44 SDK. The SDK is for building. End users need the Evergreen runtime and the Microsoft Visual C++ v14 x64 redistributable.
 
@@ -75,4 +75,4 @@ $bundle = "build-win/SixStringTheory_artefacts/Release/VST3/Six String Theory.vs
 
 Adjust the JUCE path for your checkout. The optional editor probe silently renders MIDI for about 30 seconds. Select **Next sound** and check that the console reports the new patch. Press **Play** to see the fretboard respond. Keep the complete bundle, including `Contents/Resources/moduleinfo.json` and the `Contents/x86_64-win` directory. Distribute the project notices, third-party notices and WebView2 SDK license and notice files with it.
 
-Windows RC1 passed the five CTest checks and the browser tests. In the JUCE test host the WebView2 editor switched sounds, started a phrase and displayed live fingering using a temporary profile. Test in a new DAW project before relying on session recall, automation, offline rendering, native file pickers, scaling or MPE routing. The Windows binary is unsigned.
+The Windows x64 player timing preview passed all five CTest checks and 98 JavaScript tests. The extracted bundle passed the JUCE host checks for loop starts, retriggers and state recall. All nine MIDI examples produced audio in As written and each of the 18 player modes. The editor probe opened the editor and rendered audio. Visual interaction checks for this build are still pending. Test in a new DAW project before relying on session recall, automation, offline rendering, native file pickers, scaling or MPE routing. The Windows binary is unsigned.

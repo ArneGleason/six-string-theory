@@ -1,13 +1,13 @@
 <h1 align="center">Six String Theory</h1>
 
 <h3 align="center">
-  <a href="https://github.com/ArneGleason/six-string-theory/releases/download/v0.1.0-rc.1/Six-String-Theory-0.1.0-rc1-Windows-x64.zip">Download VST3 for Windows (x64)</a>
+  <a href="https://raw.githubusercontent.com/ArneGleason/six-string-theory/76b331b83bc50ba212d0b05694b58b4a15e77adc/Six-String-Theory-Player-Timing-Windows-x64.zip">Download VST3 for Windows (x64)</a>
   &nbsp; · &nbsp;
   <a href="https://raw.githubusercontent.com/ArneGleason/six-string-theory/3e0de613507c75ad2cfa3aedbcce22968fa9edac/Six-String-Theory-Player-Timing-macOS-arm64.zip">Download VST3 for Mac (Apple silicon)</a>
 </h3>
 
 <p align="center">
-  Mac player preview &nbsp;·&nbsp; Windows 0.1.0 RC1 &nbsp;·&nbsp; <a href="#vst3-plug-in">Installation instructions</a>
+  Player timing preview for Windows and Mac &nbsp;·&nbsp; <a href="#vst3-plug-in">Installation instructions</a>
 </p>
 
 <p align="center">
@@ -31,15 +31,15 @@ Pluck a string twice. The second stroke meets a string that's already moving. To
 
 <img src="docs/images/VST_Compatible_Logo_Steinberg.png" alt="VST Compatible" width="120">
 
-**Mac player preview.** Pick one of [six players](docs/player-personalities.md) and automate their playing style with Player and Player Mode. Try **The Fingerpicker → Travis Roll** with the included `Travis-One-Bar.mid`. Loop the whole bar from beat one to hear the picking pattern repeat. This build fixes dropped strokes at loop boundaries, late playback starts and same-sample retriggers without adding latency.
+**Player timing preview.** Pick one of [six players](docs/player-personalities.md) and automate their playing style with Player and Player Mode. Try **The Fingerpicker → Travis Roll** with the included `Travis-One-Bar.mid`. Loop the whole bar from beat one to hear the picking pattern repeat. This build fixes dropped strokes at loop boundaries, late playback starts and same-sample retriggers without adding latency.
 
-The Mac preview includes 59 sounds, 13 loops, the **One More Turn** demo, pickup selection and a combo amp. **Windows x64** remains on [0.1.0 RC1](https://github.com/ArneGleason/six-string-theory/releases/tag/v0.1.0-rc.1) with 55 sounds, nine loops and Switchback. Use the download links at the top for the complete `Six String Theory.vst3` bundle. See [License](#license) for component terms.
+Both downloads include the complete `Six String Theory.vst3` bundle and nine MIDI examples. Explore 59 sounds, 13 loops, pickup selection and a combo amp, or play **One More Turn** to hear the six players take turns. If you are upgrading from [RC1](https://github.com/ArneGleason/six-string-theory/releases/tag/v0.1.0-rc.1), back up your old bundle outside the plug-in scan folders and keep only one copy in your host. See [License](#license) for component terms.
 
 - **Windows x64.** Extract the Windows ZIP. With your host closed, copy the entire `Six String Theory.vst3` folder to `C:\Program Files\Common Files\VST3\`. Rescan and try it on an instrument track in a new project. This unsigned preview uses the [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) and [Microsoft Visual C++ v14 x64 runtime](https://aka.ms/vs/17/release/vc_redist.x64.exe). See the [Windows build and test notes](docs/vst3.md#windows-x64).
 - **Apple Silicon Mac.** Requires a native arm64 host on macOS 13 or later. This preview is ad hoc signed and unnotarized. macOS may block a downloaded copy. Leave security protections enabled.
 - **Mac setup.** Quit your hosts, put the entire bundle in `~/Library/Audio/Plug-Ins/VST3/`, then rescan and add it to an instrument track in a disposable project. Keep only one scanned copy. No separate samples, browser or Node installation is needed.
 - **Playing.** Route MIDI through your host. For independent pitch bends, enable MPE in the host and in **MPE / MIDI CTRL**. Match both ranges, normally ±48 semitones. Save the project to retain **My sounds** and export a JSON backup.
-- **Testing.** The Mac preview passed isolated VST3 audio and timing tests. Try project recall, automation, bounce and MPE in a test project before using it in a session.
+- **Testing.** Both previews passed isolated VST3 audio and timing tests. Try project recall, automation, bounce and MPE in a test project before using it in a session.
 
 [Build guide](docs/vst3.md) · [Pitch, performance and audio tests](docs/vst3-parity.md)
 
