@@ -1,4 +1,4 @@
-<h1 align="center"><img src="docs/images/tape.png" alt="" width="84" align="middle">Six String Theory</h1>
+<h1 align="center"><br><img src="docs/images/tape.png" alt="" width="84" align="middle">Six String Theory</h1>
 
 <h3 align="center">
   <a href="https://raw.githubusercontent.com/ArneGleason/six-string-theory/46ddf106c0f8fcaeba2e8ee05c030559a5be0a1f/Six-String-Theory-Full-Tour-macOS-arm64.zip">Download VST3 for Mac (Apple silicon)</a>
