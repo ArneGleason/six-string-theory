@@ -128,6 +128,11 @@ inline Edit editCommand(int index,const juce::var& patch,const juce::var& space)
         c.sound.mods[count++]={f.key,f.low,f.high,bounded(m["amount"],0,100),bounded(m["speed"],.02,10),
                                 mode=="Straight"?1:mode=="Invert"?2:mode=="Mix"?3:0};
     }
+    // MSVC can zero-fill unused data-member pointers in this aggregate.
+    // Offset zero is Patch::volume, so an unused slot would clamp it to zero.
+    static_assert(std::size(c.sound.mods)>std::size(fields));
+    c.sound.mods[count].key=nullptr;
+
     return c;
 }
 

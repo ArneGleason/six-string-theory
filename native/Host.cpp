@@ -18,6 +18,51 @@ static AudioProcessorParameter& parameter(AudioPluginInstance& plugin,String nam
     throw std::runtime_error("Missing parameter "+name.toStdString());
 }
 
+// Host Sound automation alone loads compiled presets. An editor selection
+// and a restored editor snapshot both go through editCommand instead.
+static void editorPresetChecks() {
+    sst::Engine e;
+    sst::Bridge bridge;
+    e.startTrack(0,-1,1);
+    auto audible=[&] {
+        float left[128],right[128];
+        float peak=0;
+        // Changing Sound releases held notes. Allow for the next chord at 88 BPM.
+        for (int n=0;n<3*375;++n) {
+            e.render(left,right,128);
+            for (float sample:left) {
+                check(std::isfinite(sample),"Invalid sample after editor recall");
+                peak=std::max(peak,std::abs(sample));
+            }
+        }
+        return peak>.001f;
+    };
+    check(audible(),"Silent opening loop");
+    for (int index:{1,0}) {
+        auto& sound=sst::sounds[index];
+        auto* data=new DynamicObject;
+        var patch(data);
+        for (auto& f:sst::fields) {
+            double value=sound.patch.*f.key;
+            data->setProperty(f.name,f.choices[0]?var(f.choices[int(value)]):var(value));
+        }
+        // Exercise both an empty list and one real modulation.
+        data->setProperty("mods",JSON::parse(index?R"({})":R"({"ring":{"enabled":true,"amount":5,"speed":1}})"));
+        auto edit=sst::editCommand(index,patch,{});
+        if (!index) check(edit.sound.mods[0].key==&sst::Patch::ring,"Lost real modulation");
+        bridge.post(edit);
+        e.configure({index});
+        bridge.consume(e);
+        check(e.patch(0).volume==e.controls.level,"Editor preset muted the output");
+        check(edit.sound.mods[index?0:1].key==nullptr,"Missing modulation terminator");
+        check(audible(),"Silent loop after editor preset change");
+    }
+    e.stopTrack();
+    e.silence();
+    e.midi(0x90,52,108);
+    check(audible(),"Silent MIDI after editor preset change");
+}
+
 static void bridgeChecks() {
     sst::Engine e;
     sst::Bridge b;
@@ -580,6 +625,7 @@ int main(int argc,char** argv) try {
     plugin.setStateInformation(state.getData(),int(state.getSize()));
     check(quality.getValue()==1 && sound.getValue()==1,"State recall");
     if (argc==2) {
+        editorPresetChecks();
         bridgeChecks();
         auto& pickup=parameter(plugin,"Pickup");
         check(pickup.isAutomatable() && pickup.getNumSteps()==std::size(sst::pickups) && pickup.getValue()==0,"Pickup metadata");
