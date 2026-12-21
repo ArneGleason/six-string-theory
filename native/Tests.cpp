@@ -395,6 +395,31 @@ static void stylesAndFretting() {
         play(20000);
         check(!live(e),"Tap survived final release");
     }
+    // A MIDI descent from high E fret 12 can stay in position on B.
+    // The same interval in Glissando is an intentional one-string slide.
+    for (auto player:{sst::romantic,sst::tapper,sst::architect}) {
+        e={}; e.controls.player=player; e.controls.mode=2;
+        e.midi(0x90,76,105); play(6000);
+        check(e.hand.lastSingle==5 && e.voices[5].fret==12,"High E starting position");
+        e.midi(0x80,76,0); e.midi(0x90,70,99); play(6000);
+        const bool slide=player==sst::architect;
+        int i=slide?5:4;
+        check(e.hand.lastSingle==i && e.voices[i].fret==(slide?6:11) &&
+              e.hand.strings[i].technique==(slide?T::slide:T::pick),"Player descent routing");
+    }
+    // Three frets below the hand, the tapper keeps the contact, while a
+    // legato player can re-pick on B and resume connected playing there.
+    for (auto player:{sst::romantic,sst::tapper}) {
+        e={}; e.controls.player=player; e.controls.mode=2;
+        note(76,T::pick);
+        note(73,player==sst::tapper?T::pull:T::pick);
+        check(e.hand.lastSingle==(player==sst::tapper?5:4),"Player crossing preference");
+        note(74,T::hammer);
+    }
+    e={}; e.controls.player=sst::romantic; e.controls.mode=2;
+    note(76,T::pick);
+    note(73,T::pull,5);
+    check(e.hand.lastSingle==5,"Explicit string pin lost");
     // Unpinned host chords must select one string for the bend and
     // leave the other string at written pitch, regardless of input order.
     for (int velocity:{88,120}) {
@@ -885,11 +910,12 @@ static void playerAuditions() {
         play(2);
         check(!e.playerLoop() && !e.hand.rhythm,"Player took over guide");
     }
-    for (int index=9;index<sst::tourIndex;++index) {
+    for (int index=0;index<sst::tourIndex;++index) {
+        if (!sst::tracks[index].player) continue;
         sst::Engine e;
         constexpr const char* auditionSounds[]={"Iron Heel","Porch Light","After Hours","After Hours",
                                                 "Angle Iron","Signal Flare","Endless Line","Angle Iron"};
-        static_assert(std::size(auditionSounds)==sst::tourIndex-9);
+        check(index>=9 && index<9+int(std::size(auditionSounds)),"Missing featured loop sound");
         e.controls.sound=sound(auditionSounds[index-9]);
         e.controls.pickup=e.selected().pickup;
         e.controls.tone=e.selected().tone;
@@ -912,6 +938,11 @@ static void playerAuditions() {
         check(e.dropped==0 && hits[0]>0,"Unplayable audition");
         if (index==9) check(palmed>40,"Missing palm-muted rhythm");
         if (index==10) check(hits[0]>=60 && palmed>=12,"Missing alternating thumb");
+        if (index==11 || index==12) {
+            for (int j=0;j<track.length;++j)
+                check(track.events[j].pin<0,"Melody forces one string");
+            check(seen[4] && seen[5],"Melody did not cross between B and high E");
+        }
         if (index==11) check(hits[1]>=8 && hits[2]>=8 && !hits[3],"Missing legato");
         if (index==12) check(hits[3]>=8 && hits[2]>hits[3],"Missing two-hand taps");
         if (index==13 || index==16) check(hits[0]==32,"Crosscut must sound all four bars of eighths");

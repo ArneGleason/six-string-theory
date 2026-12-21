@@ -207,7 +207,7 @@ static int backgroundCheck(AudioPluginInstance& plugin) {
     }
     pump(150);
     if (!jsCheck(web,@"$('toneValue').textContent==='5.0'")) return 61;
-    if (!jsCheck(web,@"$('pickup').length===7 && $('phrase').length===17 && sounds.factory.length===64")) return 62;
+    if (!jsCheck(web,@"$('pickup').length===7 && $('phrase').length===24 && $('phrase').querySelectorAll('optgroup').length===5 && $('libLoop').length===24 && sounds.factory.length===64")) return 62;
     if (!jsCheck(web,@"loadSound('Iron Heel');$('pickup').selectedIndex===4 && $('toneValue').textContent==='6.5' && $('ampValue').textContent==='7.2' && +$('palmMute').value===14 && readSpace().room==='Booth' && readSpace().amount===9")) return 63;
     pump(150);
     for (auto* p:plugin.getParameters()) {

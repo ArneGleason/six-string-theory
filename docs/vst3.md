@@ -14,7 +14,13 @@ The VST3 adds sixteen automatable parameters in order, **Player**, **Palm Mute**
 
 Projects saved before the pickup and tone controls open with Original pickup and Tone at 5. Projects saved before the combo open with Amp off. Projects from the combo preview recover the room from the editor snapshot. Choose **Banks → Load** to set Preset Load. It defaults to Full chain. In this mode both the editor and the host Sound control recall pickup, tone, gain, palm mute, contact level and all three effect presets and amounts. Player, Player Mode, Groove, Fret Grind, controller settings, Quality, Output, audition loop and automation offsets remain independent. Fret Grind defaults to Full. Projects that saved a setting recall it. The browser edition keeps its previous bank and scores.
 
-All 17 audition loops follow Player and Player Mode during playback. As written restores each loop’s original performance. See [Players](player-personalities.md) for the listening test and control ranges. The browser parity check uses Full for attacks, Off for releases and zero Palm Mute to match the browser model. The build and audit below describe the earlier RC1 baseline.
+The Mac download and current source include 24 audition loops. The Windows ZIP has 17. All follow Player and Player Mode during playback. As written restores each loop’s original performance. See [Players](player-personalities.md) for the listening test and control ranges. The browser parity check uses Full for attacks, Off for releases and zero Palm Mute to match the browser model. The build and audit below describe the earlier RC1 baseline.
+
+## Mac release checks
+
+The Apple silicon build passed 102 JavaScript tests and five native checks covering the VST3 host, MPE pitch, sound parity, the string model and performance parity. The separate background editor probe requires a GUI session and was excluded from this run.
+
+An additional playback check rendered each of the six chord progressions through a loop boundary with As written and all 21 player modes. All 132 runs produced finite, audible output with no dropped notes. The extracted ZIP passed signature verification and the host and pitch checks.
 
 ## Output stage
 

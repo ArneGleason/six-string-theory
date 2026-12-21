@@ -44,12 +44,20 @@ header{padding-block:10px}
 #picking,#finger,#resonator{padding-block:8px}
 #dials{padding-block:9px}
 .transport .timeline .row{display:grid;grid-template-rows:15px 15px;gap:0;white-space:nowrap}
-#bar{color:var(--mint)}
+#bar{color:var(--mint);font-size:11px}
 #tempo{font-size:11px}
 #playerOptions{background:#181c1e;align-items:flex-start;padding:0 26px 8px 21px}
-.grooveChoice{display:flex;align-items:center;justify-content:center;gap:10px;
-  flex:0 0 var(--player-width);font-size:12px;font-weight:600;color:#c1d2cf}
-#groove{height:26px;width:105px;font-size:12px;color:var(--mint);border-color:#40534f}
+/* The swing mark sits on the portrait axis and follows the player's colour. */
+.grooveChoice{display:flex;align-items:center;gap:10px;padding:0 12px 0 33px;
+  flex:0 0 var(--player-width);font-size:12px;font-weight:600;color:#d2dfdd;position:relative}
+.grooveChoice svg{width:18px;height:16px;color:var(--portrait);flex:none}
+.grooveChoice::before{content:"";position:absolute;left:41px;top:-10px;height:12px;
+  width:1px;background:linear-gradient(var(--portrait),transparent);pointer-events:none}
+#groove{height:26px;flex:1;min-width:0;font-size:12px;color:var(--portrait);border-color:#40534f}
+#groove:hover,#groove:focus-visible{border-color:var(--portrait)}
+#groove option{color:#e4edec;background:#1b2022}
+#phrase optgroup,#libLoop optgroup{background:#1b2022;color:var(--mint)}
+#phrase option,#libLoop option{color:#e4edec}
 #playerOptions > :is(#suggestions,#tourStrip){flex:1;flex-wrap:nowrap;padding:0;background:transparent}
 #tourClick{flex:none;min-width:70px}
 #tourClick::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#718080;margin-right:6px}

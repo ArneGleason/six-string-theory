@@ -8,7 +8,7 @@ The test of a player is whether you can recognize them when the part changes. So
 
 ## Try the VST3 preview
 
-Play [player-study.mid](audio/player-study.mid) from the host on the Steel String sound at 100 BPM. The player acts on incoming MIDI. All 17 loops follow the selected player and mode. Full Tour uses its own programmed player changes. The guide keeps its authored examples.
+Play [player-study.mid](audio/player-study.mid) from the host on the Steel String sound at 100 BPM. The player acts on incoming MIDI. All loops follow the selected player and mode. The Mac download and current source include the five loop banks and player-specific fingering described below. The Windows download has the earlier 17 loops. Full Tour uses its own programmed player changes. The guide keeps its authored examples.
 
 Use the arrows or the top menu beside the portrait to choose **Player**. The lower menu sets **Player Mode**. The two stepped controls can be automated independently. Switching player keeps the mode slot. For instance, switching from The Driver to The Tapper in slot II changes Tight Chug to Fusion. On host MIDI, As written bypasses both the interpretation and the mode. Sound, A/B, Palm Mute and Contact Sounds retain their own settings.
 
@@ -59,6 +59,8 @@ When the host supplies active loop points and a musical clock, the VST3 handles 
 
 For a simple test, play MIDI notes 67, 70, 79, 70, 67 as touching sixteenths at 100 BPM. On The Tapper, the first attack is picked. The following notes use a hammer-on, a tap up to the octave, and two pull-offs. The pick is free to return on the next phrase. Try The Romantic in Legato on the same line to hear a picked octave instead.
 
+The VST uses the same fingering preferences for incoming MIDI and the audition loops. Try two touching notes, MIDI 76 then 70. The Romantic in Legato can start on high E at fret 12 and cross to B at fret 11. The Architect in Glissando slides down to fret 6 on high E. The Tapper prefers to start a fresh figure near fifth position and keeps a tapped return on its original string. The Fingerpicker favours ringing open strings, while The Funk Player favours fretted notes for damping. Explicit string assignments take priority.
+
 The player checks the previous string and the reach from the last picked fret. A quick rise can use a hammer-on and a fall can use a pull-off. The Tapper can reach beyond the fretting hand with the picking hand. Wide Reach waits for a span of at least six frets. Fusion uses five and accepts slower phrases. Metal uses four on faster runs. Taps land at fret seven or higher, within the instrument’s 24 frets. They leave the fretting hand’s position intact. Block chords use each mode’s picking pattern, including arpeggios for The Tapper.
 
 The incoming note must follow the previous single note on the same MIDI channel, with up to 28 ms of release. The instrument keeps overlapping notes independent. A held pedal, another held note, a repeated pitch, a conflicting string pin or a CC20 pick cue prevents the connection. Use edge-to-edge piano roll notes for the clearest results. The player uses the notes received so far, without reading ahead.
@@ -75,7 +77,20 @@ For a two-hand tap the fingertip first strikes the length of string held by the 
 
 Choose **Open voicings** and try The Romantic, The Funk Player and The Fingerpicker on the same held chords. You can change the player or mode while the loop plays. A new player can join a held chord on the next pattern step. A single note keeps its expression until the next attack.
 
-**As written** plays the nine unstyled scores directly and restores the featured performance on the eight technique loops below. Every loop uses its own tempo. Stopping it returns timing to the host.
+Both loop menus start with **Chords**. Each change is one block of simultaneous notes. The player supplies the strokes. Watch the current chord beside the bar number, or hover over the loop name for the full progression.
+
+| Chords | Bars | BPM | Changes |
+| --- | ---: | ---: | --- |
+| Garage rock | 2 | 136 | A5 → G5 → D5 |
+| Country turn | 4 | 108 | G → D/F♯ → Em → C → D7 |
+| Open voicings | 4 | 88 | Em(add9) → Dadd9/F♯ → Cadd9/E → B7sus4 → B7(♭9) |
+| Dorian funk | 2 | 102 | Dm9 → G13 |
+| Night drift | 6 | 72 | F♯m(add9) → Dmaj9 → Amaj7/C♯ → Cmaj7(♯11) → Bm11 → C♯7(♭9) |
+| Bossa nova | 8 | 122 | B♭maj7 → G7(♭9) → Cm9 → F13 → Dm7 → D♭9(♯11) → Cm9 → F7(♭9) |
+
+**Melodies** includes String crossing, Fingerstyle and Seven against four. **Bass lines** includes Bass steps, Disco octaves and Walking fourths. Try Pick Bass on Disco octaves and Upright on Walking fourths. **Utility** holds Held single, Same pitch, Re-pick and Side modes for repeatable sound comparisons.
+
+**As written** plays those four groups directly. In **Player studies** it restores the featured player and mode. Choose another player to take over. Every loop uses its own tempo. Stopping it returns timing to the host.
 
 | Loop | BPM | Featured player | Try this sound | Listen for |
 | --- | ---: | --- | --- | --- |
@@ -90,7 +105,7 @@ Choose **Open voicings** and try The Romantic, The Funk Player and The Fingerpic
 | Glissando | 84 | The Architect, III | Endless Line | Continuous pitch motion through a connected lead |
 | Crosscut B | 120 | The Architect, I | Angle Iron | Two notes move between B♭ and high C, a sixteenth behind A |
 
-The other seven loops keep their reference parts. **Fingerstyle** retains the original E minor thumb pattern, **Bass steps** uses C minor pentatonic and **Seven against four** keeps its chromatic figure over E. **Held single**, **Same pitch**, **Side modes** and **Re-pick** keep their original notes so tone and attack comparisons stay repeatable.
+**Fingerstyle** retains the original E minor thumb pattern, **Bass steps** uses C minor pentatonic and **Seven against four** keeps its chromatic figure over E. **Held single**, **Same pitch**, **Side modes** and **Re-pick** keep their original notes so tone and attack comparisons stay repeatable.
 
 **Pickup** offers Original and three positions for each coil family. Original reads the string at 21% of its sounding length. The new models keep the sensing area fixed relative to the bridge. As a note moves up the neck, each partial crosses a different part of the field. The humbuckers average the signed motion under two rows. A resonant low-pass magnitude shapes each partial. These are voiced approximations with an 8 ms crossfade when switching on a held note.
 

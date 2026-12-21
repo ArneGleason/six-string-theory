@@ -95,7 +95,17 @@ function change(key,v){
   }
   apply()
 }
-for(const id of ['phrase','libLoop'])scores.forEach(([name],i)=>$(id).add(new Option(name,i)))
+for(const id of ['phrase','libLoop']){
+  const menu=$(id)
+  if(backend.loopBanks){
+    for(const [label,names] of Object.entries(backend.loopBanks)){
+      const group=document.createElement('optgroup')
+      group.label=label
+      for(const name of names)group.append(new Option(name,scores.findIndex(row=>row[0]===name)))
+      menu.append(group)
+    }
+  }else scores.forEach(([name],i)=>menu.add(new Option(name,i)))
+}
 $('phrase').value=scores.findIndex(([name])=>name===openingPhrase)
 for(const key of ['material','source','path','damping','damper'])$(key).onchange=()=>change(key,$(key).value)
 for(const button of $('octave').children)button.onclick=()=>change('octave',+button.dataset.octave)
@@ -550,7 +560,7 @@ function transport(){
   if(tourPatch)showTourTime(tourTime.seconds(tourIndex*32))
   else{
     $('tempo').textContent=bpm+' BPM · '+bars+' bars'
-    $('bar').textContent='Bar 1'
+    $('bar').textContent=backend.loopBar?.(scores[+$('phrase').value],0)??'Bar 1'
   }
 }
 function showTourTime(elapsed){
@@ -1139,7 +1149,7 @@ function display(){
   put($('status'),status)
   if($('status').title!==status)$('status').title=status
   if(tourPatch)showTourTime(view.elapsed)
-  else put($('bar'),'Bar '+(1+Math.floor(progress*bars)))
+  else put($('bar'),backend.loopBar?.(scores[+$('phrase').value],progress)??'Bar '+(1+Math.floor(progress*bars)))
   document.querySelector('.progress i').style.width=progress*100+'%'
   put($('scopeTag'),a?note(a.pitch)+' · '+a.attack:'Idle')
   $('finger').classList.toggle('engaged',!!a&&(a.contact>.01||a.stopped))

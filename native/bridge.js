@@ -93,7 +93,7 @@ function showPlayer(index,slot=modeSlot){
   const menu=$('player')
   menu.selectedIndex=index
   $('playerName').textContent=menu.value
-  $('playerStrip').style.setProperty('--portrait',['#a4b0b1','#ffad60','#87e1ca','#ffda83','#ffabbf','#c2a8ff','#ffcb78','#8ed5fc'][index])
+  $('instrument').style.setProperty('--portrait',['#a4b0b1','#ffad60','#87e1ca','#ffda83','#ffabbf','#c2a8ff','#ffcb78','#8ed5fc'][index])
   $('playerStrip').title=[
     'Use the original MIDI and picking settings',
     'Punchy downstrokes, lighter returns and a late eighth',
@@ -475,11 +475,15 @@ function pluginBackend(observer){
     animate(performance.now())
   })
   return {
+    loopBanks,loopBar,
     transport(playing,tour){
       const group=$('audition')
       group.classList.toggle('playing',playing)
       group.classList.toggle('touring',tour)
-      group.querySelector('label').textContent=tour?'Tour':'Loop'
+      const menu=$('phrase'), option=menu.selectedOptions[0]
+      group.querySelector('label').textContent=tour?'Tour':'Loop · '+option.parentElement.label
+      const chords=chordNames[option.text]
+      menu.title=$('libLoop').title=chords?chords.join(' → '):option.text
       $('status').classList.toggle('audition',playing)
     },
     stringLight(track,a){

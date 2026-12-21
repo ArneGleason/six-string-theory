@@ -102,7 +102,7 @@ test('Player editor follows automation without writing back or saving a new soun
     toneValue:{},tone:{style:{setProperty(k,v){this[k]=v}},setPointerCapture(id){this.pointer=id},
       setAttribute(k,v){this[k]=v},focus(){}},
     palmMuteValue:{},palmMute:{defaultValue:0,setPointerCapture(id){this.pointer=id}},
-    playerStrip:{style:{setProperty(){}}},
+    playerStrip:{},instrument:{style:{setProperty(){}}},
     portraits:{children:names.map(()=>({style:{}}))}
   }
   const bridge=read('src/dial.js')+'\n'+read('native/bridge.js')
@@ -117,7 +117,7 @@ test('Player editor follows automation without writing back or saving a new soun
   }
   elements.libraryScope={}
   const context={
-    outputEffects,window:{__JUCE__:{backend},addEventListener(){},removeEventListener(){}},
+    loopBanks:{},loopBar(){},outputEffects,window:{__JUCE__:{backend},addEventListener(){},removeEventListener(){}},
     document:{getElementById:()=>({addEventListener(){}}),querySelector:()=>({after(){}})},
     $:id=>elements[id],Option:class{constructor(text){this.text=text}},
     showSound(){},showSpace(space){elements.space=space},economy:false,mpe:false,showPreview:false,slots:[{}],active:0,tourPatch:null,current:()=>context.slots[0]
@@ -329,6 +329,37 @@ test('Crosscut lines move one voice per bar over the same Dorian collection',()=
   assert.deepEqual(heard,dorian)
 })
 
+test('Loop banks preserve phrase IDs and show the chord at each change',()=>{
+  const source=['src/engine.js','src/perform.js','native/repertoire.js'].map(read).join('\n')
+  const {scores,loopBanks,playerLoops,loopBar,chordNames}=Function(source+'\nreturn {scores,loopBanks,playerLoops,loopBar,chordNames}')()
+  const names=scores.map(([name])=>name)
+  assert.deepEqual(names.slice(0,17),['Open voicings','String crossing','Bass steps','Held single',
+    'Same pitch','Seven against four','Side modes','Re-pick','Fingerstyle','Tight Chug','Travis Roll',
+    'Legato','Fusion','Crosscut A','Split Bend','Glissando','Crosscut B'])
+  assert.deepEqual(Object.values(loopBanks).flat().sort(),[...names].sort())
+  assert.deepEqual([...loopBanks['Player studies']].sort(),Object.keys(playerLoops).sort())
+  assert.equal(Object.keys(loopBanks)[0],'Chords')
+  assert.equal(loopBanks.Chords.length,6)
+  for(const name of loopBanks.Chords){
+    const score=scores[names.indexOf(name)], [,,bars,notes]=score
+    assert.equal(playerLoops[name],undefined)
+    assert.equal(notes.length,chordNames[name].length)
+    assert.equal(notes[0][0],0)
+    for(const [i,[at,length,grip,,pins]] of notes.entries()){
+      assert.equal(at%4,0)
+      assert.ok(grip.length>=3 && grip.length<=6)
+      assert.equal(pins,undefined)
+      const end=notes[i+1]?.[0]??bars*8
+      assert.ok(length<=end-at && length>=end-at-.25)
+      assert.equal(loopBar(score,at/(bars*8)),'Bar '+(1+Math.floor(at/8))+' · '+chordNames[name][i])
+    }
+  }
+  assert.equal(loopBar(scores[0],.25),'Bar 2 · Dadd9/F♯')
+  assert.equal(loopBar(scores[0],.875),'Bar 4 · B7(♭9)')
+  assert.equal(loopBar(scores[0],1),'Bar 4 · B7(♭9)')
+  assert.equal(loopBar(scores[2],.5),'Bar 3')
+})
+
 test('VST factory voicings, player loops and Full Tour share a playable catalog',()=>{
   const base=read('src/engine.js')+'\n'+read('src/perform.js')
   const old=Function(base+'\nreturn presetStore().factory')()
@@ -347,7 +378,7 @@ test('VST factory voicings, player loops and Full Tour share a playable catalog'
   assert.deepEqual(bank.factory.filter(s=>s.bank==='Rhythm').map(s=>s.patch.name),
     ['Dry Pulse','Clipped Funk','Woodblock','Octave Engine'])
   for(const {patch} of bank.factory.filter(s=>s.bank==='Bass'))assert.equal(patch.octave,-1)
-  assert.equal(scores.length,17)
+  assert.equal(scores.length,24)
   for(const {bank:group,patch} of bank.factory){
     const [restored]=bank.decode(bank.encode([{...patch,name:'My variation'}]))
     assert.equal(restored.pickup,patch.pickup)

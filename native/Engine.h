@@ -396,7 +396,7 @@ struct Engine {
         }
         if (high>=0) lastString=up?low:high;
     }
-    Technique connection(const Grip& held) const {
+    Technique connection(const Grip& held,Fingering& bias) const {
         int i=hand.lastSingle;
         if (i<0 || size!=1 || cue || pedal || lead>=0) return Technique::pick;
         const auto& a=voices[i];
@@ -408,10 +408,22 @@ struct Engine {
             a.release<0 || a.release>rate*.028 ||
             a.note.key!=mapper.open[i]+a.fret) return Technique::pick;
         for (int occupied:held) if (occupied>=0) return Technique::pick;
+        const bool tapped=prev.technique==Technique::tap;
+        // Taps move the other hand. Slides move the fretting hand itself.
+        bias.position=prev.technique==Technique::slide?a.fret:hand.anchor;
+        bias.string=i;
         int target=mapper.continuation(group[0],i,selected().patch.damping==2);
         if (target<0) return Technique::pick;
-        return hand.transition(performer(),performanceMode(),a.fret,target,hand.beat-prev.singleStart,
-                               prev.technique==Technique::tap);
+        auto technique=hand.transition(performer(),performanceMode(),a.fret,target,
+                                       hand.beat-prev.singleStart,tapped);
+        // A tapped return belongs on the same string. For an ordinary
+        // descent below the hand, compare a pull with crossing a string.
+        if (technique==Technique::pull && !tapped && target<bias.position && i>0) {
+            int lower=mapper.continuation(group[0],i-1,selected().patch.damping==2);
+            if (lower>=0 && bias.travel(i-1,lower)<bias.travel(i,target))
+                return Technique::pick;
+        }
+        return technique;
     }
     void interpret(const Grip& strings,Technique technique) {
         auto& h=hand;
@@ -559,10 +571,19 @@ struct Engine {
             else if (pending[i].wait) held[i]=pending[i].fret;
             else held[i]=voices[i].live() && voices[i].release<0?voices[i].fret:-1;
         }
-        auto technique=playerGroup?connection(held):Technique::pick;
+        auto bias=playerGroup?hand.fingering(performer(),performanceMode()):Fingering{};
+        auto technique=playerGroup?connection(held,bias):Technique::pick;
         Grip strings{};
         if (technique!=Technique::pick) strings[0]=hand.lastSingle;
-        else strings=mapper.assign(group,size,held,selected().patch.damping==2,lead);
+        else {
+            // Start tapping figures near fifth position, leaving space for
+            // both lower pull-offs and the reach of the tapping hand.
+            if (playerGroup && performer()==tapper && size==1 && group[0].pin<0 &&
+                !bias.position && (hand.lastSingle<0 || hand.beat-hand.previousBeat>1.25) &&
+                std::all_of(held.begin(),held.end(),[](int f){return f<0;}))
+                bias.position=5;
+            strings=mapper.assign(group,size,held,selected().patch.damping==2,lead,bias);
+        }
         lastCount=size+(lead>=0);
         lastSpan=span;
         if (playerGroup) {

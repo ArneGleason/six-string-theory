@@ -39,6 +39,12 @@ const html=source.replace(room,'')
   // Keep Groove outside both swappable rows and the tour's inert player strip.
   .replace('<div id="suggestions"',match=>`<div id="playerOptions" class="row">
     <label class="grooveChoice" title="Scale player swing and bar timing. Off keeps picking, dynamics and articulation. Independent of sound presets.">
+      <svg aria-hidden="true" viewBox="0 0 24 20" fill="currentColor">
+        <path d="M6 5 21 2v11h-1.8V5.7L7.8 8v8H6Z"/>
+        <ellipse cx="4.6" cy="16" rx="3.4" ry="2.5" transform="rotate(-18 4.6 16)"/>
+        <ellipse cx="17.8" cy="13" rx="3.4" ry="2.5" transform="rotate(-18 17.8 13)"/>
+        <circle cx="11.3" cy="13" r="1.4"/>
+      </svg>
       Groove <select id="groove"><option>Off</option><option>Half</option><option selected>Full</option></select>
     </label>
     `+match)
@@ -57,6 +63,7 @@ const html=source.replace(room,'')
   .replace('Switchback · 64 bars · 2:30','Full Tour · 64 bars · 7 players')
   .replace('<h2>Play Six String Theory</h2>', heading=>heading+`
 <p>The note light in the footer flashes mint for incoming notes and amber for the built-in loops and tour. The portrait lights up on the player’s strokes. Hold a chord to see how the player turns one input into several attacks.</p>
+<p><strong>Try the Chords bank.</strong> Each loop is a set of held chords. Start with Garage rock for power chords or Bossa nova for jazz changes. The chord appears beside the bar number. Hover over the loop to see the whole progression. Melodies and Bass lines supply written lines. Player studies feature a particular player and mode. Utility isolates notes for sound design.</p>
 <p><strong>Meet the players.</strong> Loop Open voicings with As written. Keep the same sound and use the portrait menu to choose The Fingerpicker. Choose Travis Roll on the line below and listen for the bass alternating under the higher notes. Now try The Funk Player with Offbeat Stabs. Listen to the spaces between the attacks.</p>
 <p>Try the same comparison on a held chord from your piano roll. Player and Player Mode also work on incoming notes. You can automate both in your DAW. As written turns the player off.</p>
 <p><strong>The Driver.</strong> Choose Iron Heel. Hold a low E power chord for Tight Chug’s gallop. Now add the higher strings and switch to Punk Drive. The pick skims the low strings between wide downstrokes. Hold a chord at 120 BPM or slower for sixteenths, or above 120 for eighths. Set Groove below the player to Off to keep the accents and straighten the timing.</p>

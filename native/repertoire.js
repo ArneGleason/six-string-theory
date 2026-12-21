@@ -180,7 +180,7 @@ playerLoop('Tight Chug',112,[[42,43],[43,42],[47,45],[45,43]].flatMap(([root,tur
 playerLoop('Travis Roll',98,[[45,52,57,61,66],[42,45,50,57,60,64],[40,45,52,57,61,66],[40,47,50,56,59,66]]
   .map((grip,i)=>[8*i,7.75,grip,[.7,.58,.76,.66][i]]),3,1,['Porch Light','Steel String','Nylon Parlor'])
 // C-sharp minor. Lean on the ninth and use B-sharp to turn home.
-// Pin to the high E so a pressure change can carry into the next pitch.
+// Let the selected player choose strings, just like a single-note MIDI line.
 playerLoop('Legato',92,[
   [[73,75,73,71,73],[1,.5,.5,1,3.8]],
   [[71,73,71,68,71,73],[1,.5,.5,1,.5,3.5]],
@@ -189,7 +189,7 @@ playerLoop('Legato',92,[
 ].flatMap(([line,durations],i)=>{
   let at=8*i
   return line.map((pitch,j)=>{
-    const note=[at,durations[j],[pitch],j===0?.9:j===line.length-1?.86:.74,[5]]
+    const note=[at,durations[j],[pitch],j===0?.9:j===line.length-1?.86:.74]
     at+=durations[j]
     return note
   })
@@ -197,7 +197,7 @@ playerLoop('Legato',92,[
 // F Lydian. Reach for the major seventh and the raised fourth.
 playerLoop('Fusion',104,[[65,69,76],[67,71,79],[69,72,83],[67,71,76]].flatMap(([a,b,c],i)=>{
   const line=i===3?[a,b,c,b,a,b,a,65]:i===1?[a,b,c,b,a,c,b,a]:[a,b,c,b,a,b,c,b,a,b,c,b,a]
-  return line.map((pitch,j)=>[8*i+j*.5,j===line.length-1?(i===3?3.75:7.7-j*.5):.5,[pitch],j%4?.78:.9,[5]])
+  return line.map((pitch,j)=>[8*i+j*.5,j===line.length-1?(i===3?3.75:7.7-j*.5):.5,[pitch],j%4?.78:.9])
 }),6,1,['After Hours','Iron Heel','Cut Wire'])
 // Two independent Crosscut scores. The player supplies the seven picked
 // eighths. In E-flat Dorian move only one voice per bar, even at the wrap.
@@ -230,6 +230,72 @@ Object.assign(loopSounds,{
   'Re-pick':['Bare Wire','Iron Heel','Cut Wire'],
   'Fingerstyle':['Nylon Parlor','Porch Light','Concert Harp']
 })
+
+// Append scores so existing projects keep their numeric phrase IDs. The two
+// menus use loopBanks for display order. Chord starts are in eighth notes.
+const chordNames={'Open voicings':['Em(add9)','Dadd9/F♯','Cadd9/E','B7sus4','B7(♭9)']}
+function progression(name,bpm,bars,choices,changes){
+  const notes=changes.map(([start,,grip],i)=>{
+    const end=changes[i+1]?.[0]??bars*8
+    return [start,end-start,grip,.78]
+  })
+  scores.push([name,bpm,bars,notes])
+  chordNames[name]=changes.map(([,chord])=>chord)
+  loopSounds[name]=choices
+}
+// Only simultaneous note blocks. No pins, player, fills or strumming here.
+progression('Garage rock',136,2,['Cut Wire','Iron Heel','Bare Wire'],[
+  [0,'A5',[45,52,57]], [8,'G5',[43,50,55]], [12,'D5',[50,57,62]]
+])
+// Let the bass walk down under open treble strings, then turn back to G.
+progression('Country turn',108,4,['Steel String','Porch Light','Across the Neck'],[
+  [0,'G',[43,47,50,55,59,67]], [8,'D/F♯',[42,45,50,57,62,66]],
+  [16,'Em',[40,47,52,55,59,64]], [24,'C',[48,52,55,60,64]], [28,'D7',[50,57,60,66]]
+])
+// The top E stays put while C falls a semitone to B.
+progression('Dorian funk',102,2,['Clipped Funk','Porch Light','Bare Wire'],[
+  [0,'Dm9',[50,53,60,64]], [8,'G13',[43,53,59,64]]
+])
+// Six bars of floating top notes over a descending bass.
+progression('Night drift',72,6,['Angle Iron','String Choir','Glass Tide'],[
+  [0,'F♯m(add9)',[42,49,57,61,68]], [8,'Dmaj9',[50,54,61,64]],
+  [16,'Amaj7/C♯',[49,52,56,61,64]], [24,'Cmaj7(♯11)',[48,52,59,66]],
+  [32,'Bm11',[47,54,57,62,64]], [40,'C♯7(♭9)',[49,53,59,62,68]]
+])
+// B-flat turnaround, then D–D-flat–C in the bass before the final dominant.
+progression('Bossa nova',122,8,['Nylon Parlor','After Hours','Porch Light'],[
+  [0,'B♭maj7',[46,57,62,65]], [8,'G7(♭9)',[43,53,59,62,68]],
+  [16,'Cm9',[48,51,58,62]], [24,'F13',[41,51,57,62]],
+  [32,'Dm7',[50,57,60,65]], [40,'D♭9(♯11)',[49,53,59,63,67]],
+  [48,'Cm9',[48,51,58,62]], [56,'F7(♭9)',[41,51,57,60,66]]
+])
+
+// Bass patches transpose down an octave. Write in the guitar register.
+scores.push(['Disco octaves',118,2,[
+  [0,1.5,[45],.93],[1.5,.45,[57],.68],[2,.8,[45],.79],[3,.7,[57],.88],
+  [4,1.4,[45],.92],[5.5,.4,[52],.65],[6,.8,[55],.8],[7,.7,[57],.73],
+  [8,1.5,[50],.96],[9.5,.45,[62],.63],[10,.8,[50],.8],[11,.7,[60],.85],
+  [12,1.4,[43],.92],[13.5,.4,[55],.68],[14,.85,[43],.75],[15,.8,[44],.7]
+]],['Walking fourths',146,4,
+  [46,50,53,52, 51,55,58,49, 48,51,55,44, 41,45,48,47]
+    .map((key,i)=>[2*i,1.86,[key],[.84,.75,.82,.69][i%4]])])
+loopSounds['Disco octaves']=['Pick Bass','Flatwound','P Bass Drive']
+loopSounds['Walking fourths']=['Upright','Flatwound','Pick Bass']
+
+const loopBanks={
+  'Chords':['Garage rock','Country turn','Open voicings','Dorian funk','Night drift','Bossa nova'],
+  'Melodies':['String crossing','Fingerstyle','Seven against four'],
+  'Bass lines':['Bass steps','Disco octaves','Walking fourths'],
+  'Player studies':['Tight Chug','Travis Roll','Legato','Fusion','Crosscut A','Crosscut B','Split Bend','Glissando'],
+  'Utility':['Held single','Same pitch','Re-pick',sideDemo]
+}
+function loopBar([name,,bars,notes],progress){
+  const pos=Math.min(Math.max(progress,0),1)*bars
+  const bar='Bar '+Math.min(bars,1+Math.floor(pos))
+  if(!chordNames[name])return bar
+  const change=notes.findLastIndex(([at])=>at<=pos*8)
+  return bar+' · '+chordNames[name][change]
+}
 
 // One More Turn. The opening E, G and A pass from guitar to bass and
 // return in the reprise and coda. A section is four bars long.

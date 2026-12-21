@@ -16,7 +16,18 @@ struct Note {
 };
 using Grip = std::array<int, 6>;
 
-// Same objective as engine.js. Six notes, no heap, bounded recursion.
+// A player's preferences only rank playable assignments. An empty preference
+// keeps the original chord objective used for As written and the browser.
+struct Fingering {
+    int position=0, string=-1;
+    double crossing=0, openCost=0;
+    double travel(int i,int fret) const {
+        int move=fret-position;
+        return move*move+.015*fret*fret+(string<0?0:crossing*std::abs(i-string));
+    }
+};
+
+// Six notes, no heap, bounded recursion.
 struct Mapper {
     Grip open {40,45,50,55,59,64};
     double position = 2;
@@ -29,7 +40,8 @@ struct Mapper {
         return f>=int(fretted) && f<=24?f:-1;
     }
 
-    Grip assign(const Note* notes, int count, Grip held,bool fretted=false,int reserved=-1) {
+    Grip assign(const Note* notes, int count, Grip held,bool fretted=false,int reserved=-1,
+                Fingering bias={}) {
         struct Candidate { int string, fret; double cost; };
         Candidate choices[6][6];
         Grip sizes {}, order {}, path {}, best {};
@@ -39,8 +51,12 @@ struct Mapper {
                 int f = notes[j].key-open[i];
                 if (i==reserved || f<int(fretted) || f>24 || (notes[j].pin>=0 && notes[j].pin!=i)) continue;
                 double reg = double(notes[j].key-open[0])/(88-open[0])-i*.2;
+                // On a connected line, compare travel from the actual fretting
+                // hand. The chord cost favours low frets and free open strings.
                 double move = f ? f-position : 0;
-                double cost = .55*move*move+.12*f*f+2.5*reg*reg;
+                double cost = bias.position ? bias.travel(i,f) : .55*move*move+.12*f*f+2.5*reg*reg;
+                // Nonnegative costs keep the bounded search's pruning valid.
+                cost+=f?std::max(0.,-bias.openCost):std::max(0.,bias.openCost);
                 int k = sizes[j]++;
                 while (k && choices[j][k-1].cost>cost) {
                     choices[j][k]=choices[j][k-1];

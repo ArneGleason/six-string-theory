@@ -104,6 +104,17 @@ struct Performance {
         return ranks[count-3][pulse%7];
     }
 
+    Fingering fingering(Player p,int mode) const {
+        Fingering bias;
+        // Crossing costs are measured against squared frets of hand travel.
+        // Preserve a connected phrase more readily than a picked one.
+        if (p==romantic) bias.crossing=mode==2?2.5:1.5;
+        if (p==tapper) bias.crossing=6;
+        if (p==fingerpicker) bias.openCost=mode==2?-6:-3; // ringing open strings
+        if (p==funk) bias.openCost=5; // left-hand damping
+        if (p==architect && mode==1) bias.openCost=8; // leave room to bend
+        return bias;
+    }
     // Only called for adjacent notes on an available physical string.
     Technique transition(Player p,int mode,int from,int to,double spacing,bool tapped) const {
         const auto& style=styles[p][mode];

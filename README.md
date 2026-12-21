@@ -1,7 +1,7 @@
 <h1 align="center"><br><img src="docs/images/tape.png" alt="" width="84" align="middle">Six String Theory</h1>
 
 <h3 align="center">
-  <a href="https://raw.githubusercontent.com/ArneGleason/six-string-theory/8d7a7d2b0578e95a96de5b158efcccaf19f6a781/Six-String-Theory-Full-Tour-macOS-arm64.zip">Download VST3 for Mac (Apple silicon)</a>
+  <a href="https://raw.githubusercontent.com/ArneGleason/six-string-theory/e559f1423357040ba9330c587c1006074ead00f8/Six-String-Theory-Full-Tour-macOS-arm64.zip">Download VST3 for Mac (Apple silicon)</a>
   &nbsp; · &nbsp;
   <a href="https://raw.githubusercontent.com/ArneGleason/six-string-theory/97a2df40e31b4d771f5b6789e3a1e9d9ee0152b3/Six-String-Theory-Full-Tour-Windows-x64-Preset-Fix.zip">Download VST3 for Windows (x64)</a>
 </h3>
@@ -17,7 +17,7 @@ Draw a chord in the piano roll. Pick a guitar, then choose who plays it. Hear th
 
 Six String Theory is a free VST3 instrument. It models six vibrating strings in real time, down to how a pick meets a string that's still ringing. There's no sample library to download.
 
-The **Full Tour** preview for **Mac** and **Windows** includes 7 players, 21 playing styles, 64 presets and 17 audition loops. Both ZIPs include nine MIDI examples.
+Both **Full Tour** downloads include 7 players, 21 playing styles, 64 presets and 9 MIDI examples. **Mac** has 24 audition loops, including 6 chord progressions. **Windows** has 17 loops and includes the preset audio fix.
 
 ![The Fingerpicker playing Travis Roll on Porch Light. The fretboard shows the thumb on A2 and three higher notes ringing together.](docs/images/travis-roll.png)
 
@@ -33,7 +33,11 @@ Load **Electric → Porch Light** and listen with **As written**. Beside the por
 | [0:18](https://arnegleason.github.io/six-string-theory/Six-String-Theory-The-Audition.mp4#t=18.48) | The Funk Player · **Sixteenth Pocket** | Porch Light | Short chords leave gaps for the muted scratches. |
 | [0:23](https://arnegleason.github.io/six-string-theory/Six-String-Theory-The-Audition.mp4#t=22.77) | The Architect · **Crosscut** | Angle Iron | A seven-note picking pattern slips across the bar line. Listen for it to line up again after seven bars. |
 
-Automate **Player** and **Player Mode** to switch styles for the chorus. Use **Groove** below the player to turn the timing shifts off, halve them or bring them up to full strength while keeping the accents and picking pattern. The [seven players and their 21 modes](docs/player-personalities.md) also work on all 17 built-in loops. Try The Minimalist for walking bass, The Romantic for legato, The Tapper for wide reaches and The Driver for tight rhythm parts.
+Automate **Player** and **Player Mode** to switch styles for the chorus. Use **Groove** below the player to turn the timing shifts off, halve them or bring them up to full strength while keeping the accents and picking pattern. The [seven players and their 21 modes](docs/player-personalities.md) also work on the built-in loops. Try The Minimalist for walking bass, The Romantic for legato, The Tapper for wide reaches and The Driver for tight rhythm parts.
+
+**On Mac**, try **Chords → Night drift**. Switch from The Architect to The Fingerpicker over the same six bars of held chords. Watch the chord name beside the bar number, or hover over the loop to see the [whole progression](docs/player-personalities.md#electric-sounds-and-auditions). The other four groups are **Melodies**, **Bass lines**, **Player studies** and **Utility**.
+
+Try **Player studies → Legato** or **Fusion** with **As written**. Watch the player cross between high E and B on the fretboard. The same fingering preferences apply to your MIDI parts.
 
 ## Two ways to explore inside the VST
 
@@ -85,7 +89,7 @@ Copy the entire `Six String Theory.vst3` folder to `C:\Program Files\Common File
 
 Route MIDI to the track. For independent bends, enable MPE in the host and in **MPE / MIDI CTRL**. Match both bend ranges, normally ±48 semitones. Save the project to retain **My sounds** and export a JSON backup.
 
-Both previews passed isolated VST3 audio and timing tests. Try project recall, automation, bounce and MPE in a test project before using it in a session.
+The Mac build passed 102 JavaScript tests, 5 native tests and [132 chord-loop playback checks](docs/vst3.md#mac-release-checks). Try project recall, automation, bounce and MPE in a test project before using it in a session.
 
 [Build guide](docs/vst3.md) · [Pitch, performance and audio tests](docs/vst3-parity.md)
 
