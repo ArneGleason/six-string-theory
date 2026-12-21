@@ -3,7 +3,7 @@
 <h3 align="center">
   <a href="https://raw.githubusercontent.com/ArneGleason/six-string-theory/46ddf106c0f8fcaeba2e8ee05c030559a5be0a1f/Six-String-Theory-Full-Tour-macOS-arm64.zip">Download VST3 for Mac (Apple silicon)</a>
   &nbsp; · &nbsp;
-  <a href="https://raw.githubusercontent.com/ArneGleason/six-string-theory/ff5c9caf7a8d241a84cd00206aeebb3fe8bc1f9c/Six-String-Theory-Full-Tour-Windows-x64.zip">Download VST3 for Windows (x64)</a>
+  <a href="https://raw.githubusercontent.com/ArneGleason/six-string-theory/97a2df40e31b4d771f5b6789e3a1e9d9ee0152b3/Six-String-Theory-Full-Tour-Windows-x64-Preset-Fix.zip">Download VST3 for Windows (x64)</a>
 </h3>
 
 <p align="center">
@@ -76,6 +76,8 @@ Requires macOS 13 or later and a host running natively on Apple silicon. The plu
 The VST3 includes the editor and all sounds. No separate browser, Node.js or sample installation is needed.
 
 ### Windows (x64)
+
+**Windows preset fix.** If changing sounds silenced loops or incoming MIDI, download the current ZIP above. Quit your host and replace the previous bundle before reopening your project. The plug-in ID and version (0.1.0) are unchanged.
 
 Copy the entire `Six String Theory.vst3` folder to `C:\Program Files\Common Files\VST3\`. Reopen your host, rescan and try it on an instrument track. This unsigned preview uses the [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) and [Microsoft Visual C++ v14 x64 runtime](https://aka.ms/vs/17/release/vc_redist.x64.exe). See the [Windows build and test notes](docs/vst3.md#windows-x64).
 
