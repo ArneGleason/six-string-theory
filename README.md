@@ -1,39 +1,48 @@
-<h1 align="center">Six String Theory</h1>
+<h1 align="center"><img src="docs/images/tape.png" alt="" width="84" align="middle">Six String Theory</h1>
 
 <h3 align="center">
-  <a href="https://raw.githubusercontent.com/ArneGleason/six-string-theory/76b331b83bc50ba212d0b05694b58b4a15e77adc/Six-String-Theory-Player-Timing-Windows-x64.zip">Download VST3 for Windows (x64)</a>
-  &nbsp; · &nbsp;
   <a href="https://raw.githubusercontent.com/ArneGleason/six-string-theory/46ddf106c0f8fcaeba2e8ee05c030559a5be0a1f/Six-String-Theory-Full-Tour-macOS-arm64.zip">Download VST3 for Mac (Apple silicon)</a>
+  &nbsp; · &nbsp;
+  <a href="https://raw.githubusercontent.com/ArneGleason/six-string-theory/76b331b83bc50ba212d0b05694b58b4a15e77adc/Six-String-Theory-Player-Timing-Windows-x64.zip">Download VST3 for Windows (x64)</a>
 </h3>
 
 <p align="center">
-  <a href="https://raw.githubusercontent.com/ArneGleason/six-string-theory/main/docs/audio/full-tour.mp3"><strong>▶ Hear Full Tour</strong> (2:19)</a> &nbsp; · &nbsp;
+  <a href="https://arnegleason.github.io/six-string-theory/"><strong>▶ Watch The Audition</strong> (1:10)</a> &nbsp; · &nbsp;
+  <a href="https://raw.githubusercontent.com/ArneGleason/six-string-theory/main/docs/audio/full-tour.mp3">Hear Full Tour (2:19)</a> &nbsp; · &nbsp;
   <a href="#installation">Installation</a> &nbsp; · &nbsp;
   <a href="#play-in-the-browser">Browser edition</a>
 </p>
 
-Draw a chord in your piano roll and choose who plays it. One held chord can become an alternating bass and melody, clipped funk sixteenths or a run of downstrokes. Six String Theory models six vibrating strings in real time, so each new attack meets a string that may still be ringing. No sample library to install.
+Draw a chord in the piano roll. Pick a guitar, then choose who plays it. Hear the same five notes turn into a fingerpicked melody, clipped funk chords or a rolling arpeggio.
 
-**Mac** has the new Full Tour preview shown below. **Windows** still has the Player Timing preview with six players, 59 sounds, 13 loops and the *One More Turn* demo. Both ZIPs include nine MIDI examples.
+Six String Theory is a free VST3 instrument. It models six vibrating strings in real time, down to how a pick meets a string that's still ringing. There's no sample library to download.
 
-<p align="center">
-  <img src="docs/images/full-tour.png" width="740" alt="Full Tour at bar 17. The Fingerpicker plays Travis Roll on Steel String. Four strings are ringing above the picking, body and output controls.">
-</p>
+**Mac** has the Full Tour preview shown here, with 7 players, 21 playing styles, 64 presets and 17 audition loops. **Windows** has the earlier Player Timing preview with 6 players, 59 sounds, 13 loops and the *One More Turn* demo. Both ZIPs include nine MIDI examples.
+
+![The Fingerpicker playing Travis Roll on Porch Light. The fretboard shows the thumb on A2 and three higher notes ringing together.](docs/images/travis-roll.png)
 
 ## Try one chord three ways
 
-1. Load **Electric → Porch Light**. Draw A2, E3, A3, C♯4 and E4 together for one bar. Loop it in 4/4 at 112 BPM, with your host transport running.
-2. Start **As written**. Switch to **The Fingerpicker → Travis Roll** and listen for the thumb underneath the treble notes. Try **The Funk Player → Sixteenth Pocket** for the gaps between accents.
-3. Pick **The Driver → Punk Drive** and load **Iron Heel**. Leave the MIDI alone. Automate **Player** and **Player Mode** to bring the other players back for the verse.
+[Download the two-bar MIDI clip from The Audition](https://raw.githubusercontent.com/ArneGleason/six-string-theory/main/docs/audio/the-audition.mid) or draw **A2, E3, A3, C♯4 and E4** together for two bars. Loop it in 4/4 at **112 BPM**. Start your host transport, leave **Groove** at **Half** and use **Full chain** when loading sounds.
 
-![Porch Light playing incoming MIDI through The Fingerpicker, with the live fretboard showing how the notes fall across the strings.](docs/images/travis-roll.png)
+Load **Electric → Porch Light** and listen with **As written**. Beside the portrait, choose the player on the top line and the mode underneath. Keep the MIDI the same for all three takes.
 
-The seven [players and their 21 modes](docs/player-personalities.md) also work on all 17 audition loops. Try The Minimalist for walking bass, The Romantic for legato, The Tapper for wide reaches and The Architect for split bends. **Groove** scales the timing shifts from Off to Half to Full while keeping the accents and playing pattern.
+| In the film | Player and mode | Electric preset | Listen for |
+| --- | --- | --- | --- |
+| [0:14](https://arnegleason.github.io/six-string-theory/Six-String-Theory-The-Audition.mp4#t=14.2) | The Fingerpicker · **Travis Roll** | Porch Light | The thumb alternates bass notes under a higher melody. |
+| [0:18](https://arnegleason.github.io/six-string-theory/Six-String-Theory-The-Audition.mp4#t=18.48) | The Funk Player · **Sixteenth Pocket** | Porch Light | Short chords leave gaps for the muted scratches. |
+| [0:23](https://arnegleason.github.io/six-string-theory/Six-String-Theory-The-Audition.mp4#t=22.77) | The Architect · **Crosscut** | Angle Iron | A seven-note picking pattern slips across the bar line. Listen for it to line up again after seven bars. |
+
+Automate **Player** and **Player Mode** to switch styles for the chorus. Use **Groove** to turn the timing shifts off, halve them or bring them up to full strength while keeping the accents and picking pattern. The [seven players and their 21 modes](docs/player-personalities.md) also work on all 17 built-in loops. Try The Minimalist for walking bass, The Romantic for legato, The Tapper for wide reaches and The Driver for tight rhythm parts.
 
 ## Two ways to explore inside the VST
 
-- **Full Tour** plays a 64-bar song. Jump to bar 9 for funk, 17 for Travis picking, 37 for two-hand tapping or 61 for the touch harmonics. Toggle **Click** for a percussion part. **Stop** restores your setup. **Keep sound** brings a favourite sound back to your own part.
-- **Guide**, at the top right, opens 11 animated chapters with sound. Start with **Damper** to see why a touch halfway along a ringing string leaves the octave. Try **Side modes** to hear how two nearby pitches make a single string shimmer.
+- **Full Tour** plays a 64-bar song. Jump to bar 9 for funk, 17 for Travis picking, 37 for two-hand tapping or 61 for touch harmonics. Toggle **Click** for percussion. **Stop** restores your setup. **Keep sound** brings the current preset back to your own part.
+- **Guide**, at the top right, opens 11 animated walkthroughs with sound. Try **Damper** to hear how touching a ringing string at its midpoint brings out the octave. Open **Side modes** to hear two nearby pitches make a single string shimmer.
+
+<p align="center">
+  <img src="docs/images/full-tour.png" width="740" alt="Full Tour opens with Dead Stop. The Driver plays Backbeat on Cut Wire, with the fretboard, string motion, partials, picking controls and output strip visible.">
+</p>
 
 ## Shape the sound
 
@@ -41,28 +50,40 @@ The seven [players and their 21 modes](docs/player-personalities.md) also work o
 | --- | --- |
 | **Banks** | 64 sounds in ten banks, from electric and acoustic guitars to glass and metal. Flatwound, Pick Bass, Upright and P Bass Drive play an octave below written pitch. |
 | **Fretboard and Picking** | Watch the mapper find a reachable shape or click a fret yourself. Set strum spread, stroke balance, up, down, alternate or economy picking. |
-| **Playing detail** | Change palm pressure, finger and fret contact, hammer-ons, pull-offs and tapping through the controls and player choices. Try Fret Grind with mod-wheel vibrato. |
+| **Playing detail** | Adjust Palm Mute and Contact Sounds. Listen for hammer-ons, pull-offs and taps as the player moves up the neck. Try Fret Grind with mod-wheel vibrato or MPE bends. |
 | **Motion and Partials** | Watch a pluck, strike or sustained note evolve. Shape force, position, ring, feedback, harmonic decay, compression and side modes. Compare Full and Economy quality. |
 | **Resonator and modulation** | Couple strings through a shared wood, plastic or metal body. Move a control with an LFO, then adjust pan and stereo width. |
 | **A/B and My sounds** | Copy A to B, change one thing and compare it on the same loop. Save your own sounds and export a JSON backup. |
 
-![The Output strip with a middle single coil, the combo amp, Funk Sweep phaser, delay bypassed and Booth room.](docs/images/output-stage.png)
+![Signal Flare with a bridge humbucker, gain at 7.6, Classic Four phaser, dotted eighth-note delay and Studio room.](docs/images/output-stage.png)
 
-The output runs through **Pickup → Tone → Amp → Phaser → Delay → Room**. Try a neck single coil for a soft attack or push a bridge humbucker into the combo. Delay follows the host, audition loop or tour tempo.
+The output runs through **Pickup → Tone → Amp → Phaser → Delay → Room**. To get the opening lead from *The Audition*, load **Electric → Signal Flare**. Its bridge humbucker drives the combo amp. Delay follows the host, audition loop or tour tempo.
 
 **Load** controls what changes when you browse. **Full chain** recalls everything in the strip. **Through amp** keeps your current effects. **Sound only** keeps the whole strip. Bypass effects first if you want to stay dry. Player, Groove, MIDI/MPE, quality and master level stay independent.
 
 ## Installation
 
-<img src="docs/images/VST_Compatible_Logo_Steinberg.png" alt="VST Compatible" width="120">
+Quit your host and extract the ZIP. Back up any older copy outside the scan folders. Keep only one version installed. The Mac **Sound** parameter now has 64 positions, so check preset automation in older projects.
 
-Close your host and extract the ZIP. Back up an older version outside the scan folders and keep only one copy installed. The new Mac **Sound** automation has 64 positions, so check older projects for preset changes.
+### Mac (Apple silicon)
 
-- **Windows x64.** Extract the Windows ZIP. With your host closed, copy the entire `Six String Theory.vst3` folder to `C:\Program Files\Common Files\VST3\`. Rescan and try it on an instrument track in a new project. This unsigned preview uses the [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) and [Microsoft Visual C++ v14 x64 runtime](https://aka.ms/vs/17/release/vc_redist.x64.exe). See the [Windows build and test notes](docs/vst3.md#windows-x64).
-- **Apple Silicon Mac.** Requires a native arm64 host on macOS 13 or later. This preview is ad hoc signed and unnotarized. macOS may block a downloaded copy. Leave security protections enabled.
-- **Mac setup.** Quit your hosts, put the entire bundle in `~/Library/Audio/Plug-Ins/VST3/`, then rescan and add it to an instrument track in a disposable project. Keep only one scanned copy. No separate samples, browser or Node installation is needed.
-- **Playing.** Route MIDI through your host. For independent pitch bends, enable MPE in the host and in **MPE / MIDI CTRL**. Match both ranges, normally ±48 semitones. Save the project to retain **My sounds** and export a JSON backup.
-- **Testing.** Both previews passed isolated VST3 audio and timing tests. Try project recall, automation, bounce and MPE in a test project before using it in a session.
+Requires macOS 13 or later and a host running natively on Apple silicon. The plug-in is ad hoc signed and unnotarized. macOS may block it on first use. Leave security protections enabled.
+
+1. Open the extracted folder and find `Six String Theory.vst3`.
+2. In Finder, press **Shift–Command–G** and enter `~/Library/Audio/Plug-Ins/VST3/`. Copy the entire `Six String Theory.vst3` bundle there.
+3. Reopen your host, rescan VST3 plug-ins and add **Six String Theory** to an instrument track. Press **Full Tour** to check the sound or drop the included `Travis-One-Bar.mid` on the track.
+
+The VST3 includes the editor and all sounds. No separate browser, Node.js or sample installation is needed.
+
+### Windows (x64)
+
+Copy the entire `Six String Theory.vst3` folder to `C:\Program Files\Common Files\VST3\`. Reopen your host, rescan and try it on an instrument track. This unsigned preview uses the [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) and [Microsoft Visual C++ v14 x64 runtime](https://aka.ms/vs/17/release/vc_redist.x64.exe). See the [Windows build and test notes](docs/vst3.md#windows-x64).
+
+### Playing in your host
+
+Route MIDI to the track. For independent bends, enable MPE in the host and in **MPE / MIDI CTRL**. Match both bend ranges, normally ±48 semitones. Save the project to retain **My sounds** and export a JSON backup.
+
+Both previews passed isolated VST3 audio and timing tests. Try project recall, automation, bounce and MPE in a test project before using it in a session.
 
 [Build guide](docs/vst3.md) · [Pitch, performance and audio tests](docs/vst3-parity.md)
 
@@ -89,6 +110,8 @@ Choose **MIDI** for a conventional keyboard or **MPE** for lower-zone per-note p
 [Browser listening guide](docs/listening-guide.md) · [Browser release notes](CHANGELOG.md)
 
 ## License
+
+<img src="docs/images/VST_Compatible_Logo_Steinberg.png" alt="VST Compatible" width="120">
 
 Copyright © 2026 Arne Gleason. My original code and content in Six String Theory, including my work carried over from Guitar AG, are available under the [MIT License](LICENSE). This includes the editor, sounds, musical phrases and lessons. You can use them in commercial projects, modify them, share them and sell copies. Keep the MIT copyright and permission notice with copies or substantial portions.
 
