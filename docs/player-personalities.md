@@ -8,7 +8,7 @@ The test of a player is whether you can recognize them when the part changes. So
 
 ## Try the VST3 preview
 
-Play [player-study.mid](audio/player-study.mid) from the host on the Steel String sound at 100 BPM. The player acts on incoming MIDI. All loops follow the selected player and mode. The Mac download and current source include the five loop banks and player-specific fingering described below. The Windows download has the earlier 17 loops. Full Tour uses its own programmed player changes. The guide keeps its authored examples.
+Play [player-study.mid](audio/player-study.mid) from the host on the Steel String sound at 100 BPM. The player acts on incoming MIDI. All loops follow the selected player and mode. Both downloads include the five loop banks and player-specific fingering described below. Full Tour uses its own programmed player changes. The guide keeps its authored examples.
 
 Use the arrows or the top menu beside the portrait to choose **Player**. The lower menu sets **Player Mode**. The two stepped controls can be automated independently. Switching player keeps the mode slot. For instance, switching from The Driver to The Tapper in slot II changes Tight Chug to Fusion. On host MIDI, As written bypasses both the interpretation and the mode. Sound, A/B, Palm Mute and Contact Sounds retain their own settings.
 
