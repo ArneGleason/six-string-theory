@@ -14,7 +14,7 @@ Use the arrows or the top menu beside the portrait to choose **Player**. The low
 
 **Groove** in Picking scales the player's swing and the way timing shifts across a bar. Full uses the player's timing, Half halves each offset and Off follows the incoming timing. All three keep the picking pattern, strum spread, accents and articulations. Try Half on a straight eighth-note bass line or Off when the clip already has swing. The control follows host automation and stays put when you change sounds. It needs a running beat clock for live input. The loops and Full Tour supply their own clock. In the song, Groove scales the amount written for each section.
 
-The Apple Silicon preview includes Player-Modes.mid. Try it on Steel String at 100 BPM. The original audition starts with ten seconds of As written and goes through The Tapper. The Architect has four dedicated loops in the Mac preview. Each mode gets ten seconds with the same four chords and the same lead line.
+Both Full Tour downloads include Player-Modes.mid. Try it on Steel String at 100 BPM. The original audition starts with ten seconds of As written and goes through The Tapper. The Architect has four dedicated loops in Full Tour. Each mode gets ten seconds with the same four chords and the same lead line.
 
 | Player | Host value | Start | I · 0% | II · 50% | III · 100% |
 | --- | ---: | --- | --- | --- | --- |

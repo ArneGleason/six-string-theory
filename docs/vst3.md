@@ -6,9 +6,9 @@ VST is a registered trademark of Steinberg Media Technologies GmbH. This softwar
 
 This is a stereo instrument with MIDI input. For the PC build, skip to [Windows x64](#windows-x64). The following instructions cover Apple Silicon. The browser edition remains independently playable. See the [feature audit](#browser-to-vst-audit) and [current parity results](vst3-parity.md) before comparing versions.
 
-## Full Tour preview for Apple silicon
+## Full Tour preview for Apple silicon and Windows x64
 
-The Mac VST3 adds sixteen automatable parameters in order, **Player**, **Palm Mute**, **Contact Sounds**, **Player Mode**, **Tone**, **Pickup**, **Amp Gain**, **Room Type**, **Room Amount**, **Phaser**, **Phaser Amount**, **Delay**, **Delay Amount**, **Preset Load**, **Fret Grind** and **Groove**. It also adds **Economy** picking. The editor and host Sound control share 64 presets in ten banks. New instances start on **Electric / Porch Light**. The new order changes the meaning of Sound values saved with the 55-position development builds. Reselect the sound by name if you reopen an experiment.
+The VST3 adds sixteen automatable parameters in order, **Player**, **Palm Mute**, **Contact Sounds**, **Player Mode**, **Tone**, **Pickup**, **Amp Gain**, **Room Type**, **Room Amount**, **Phaser**, **Phaser Amount**, **Delay**, **Delay Amount**, **Preset Load**, **Fret Grind** and **Groove**. It also adds **Economy** picking. The editor and host Sound control share 64 presets in ten banks. New instances start on **Electric / Porch Light**. The new order changes the meaning of Sound values saved with the 55-position development builds. Reselect the sound by name if you reopen an experiment.
 
 **Bass** follows Electric. Choose **Bass steps** with **As written** and **Full chain**. Switch from Flatwound to Pick Bass to compare finger and pick attacks. Upright uses an unamplified pluck through a shared wooden resonator. P Bass Drive pushes a middle humbucker through the combo at 8.2 for a P-style growl. All four sound one octave below the written notes. Dry Pulse, Clipped Funk, Woodblock and Octave Engine live in Rhythm. Originals closes the factory list.
 
@@ -16,7 +16,7 @@ Projects saved before the pickup and tone controls open with Original pickup and
 
 All 17 audition loops follow Player and Player Mode during playback. As written restores each loop’s original performance. See [Players](player-personalities.md) for the listening test and control ranges. The browser parity check uses Full for attacks, Off for releases and zero Palm Mute to match the browser model. The build and audit below describe the earlier RC1 baseline.
 
-## Output stage on Mac
+## Output stage
 
 **Load** on the panel and in Banks sets what to recall when browsing or changing the host Sound parameter. Through amp preserves Phaser, Delay and Room. Sound only preserves the entire Output strip. Both choices keep existing bypass settings. See [What a sound remembers](player-personalities.md#what-a-sound-remembers).
 
@@ -65,7 +65,7 @@ For a plug-in-only build use `--target SixStringTheory_VST3` on the build comman
 
 ## Windows x64
 
-The published Windows download remains the Player Timing preview with 59 sounds, 13 loops, six players and One More Turn. The following notes describe that earlier build. Building from current main includes subsequent changes that have not yet been validated on Windows. It embeds the page as UTF-8 bytes to avoid the MSVC string literal limit. JUCE serves it to the Microsoft Edge WebView2 Runtime. The loader is statically linked. The editor requests a writable profile under the user's application data folder, outside the host installation. If JUCE reports WebView2 unavailable, the host gets a generic parameter panel.
+The Windows x64 Full Tour preview uses the same plug-in IDs and version (0.1.0) as the Apple silicon build. It embeds the editor page as UTF-8 bytes to avoid the MSVC string literal limit. JUCE serves it to the Microsoft Edge WebView2 Runtime. The loader is statically linked. The editor requests a writable profile under the user's application data folder, outside the host installation. If JUCE reports WebView2 unavailable, the host gets a generic parameter panel.
 
 Use Visual Studio 2022 with Desktop development with C++ and the Windows SDK, CMake, Node and the same JUCE checkout as above. The build used Node 24.14.0, CMake 4.3.2 and the Microsoft.Web.WebView2 1.0.3485.44 SDK. The SDK is for building. End users need the Evergreen runtime and the Microsoft Visual C++ v14 x64 redistributable.
 
@@ -85,4 +85,4 @@ $bundle = "build-win/SixStringTheory_artefacts/Release/VST3/Six String Theory.vs
 
 Adjust the JUCE path for your checkout. The optional editor probe silently renders MIDI for about 30 seconds. Select **Next sound** and check that the console reports the new patch. Press **Play** to see the fretboard respond. Keep the complete bundle, including `Contents/Resources/moduleinfo.json` and the `Contents/x86_64-win` directory. Distribute the project notices, third-party notices and WebView2 SDK license and notice files with it.
 
-The Windows x64 player timing preview passed all five CTest checks and 98 JavaScript tests. The extracted bundle passed the JUCE host checks for loop starts, retriggers and state recall. All nine MIDI examples produced audio in As written and each of the 18 player modes. The editor probe opened the editor and rendered audio. Visual interaction checks for this build are still pending. Test in a new DAW project before relying on session recall, automation, offline rendering, native file pickers, scaling or MPE routing. The Windows binary is unsigned.
+The Windows x64 Full Tour preview passed all five CTest checks and 101 JavaScript tests. The extracted bundle passed the JUCE host checks for loop starts, retriggers and state recall. All nine MIDI examples and the two-bar clip from The Audition produced audio in As written and each of the 21 player modes. The editor probe opened the editor and rendered audio. Visual interaction checks for this build are still pending. Test in a new DAW project before relying on session recall, automation, offline rendering, native file pickers, scaling or MPE routing. The Windows binary is unsigned.

@@ -3,7 +3,7 @@
 <h3 align="center">
   <a href="https://raw.githubusercontent.com/ArneGleason/six-string-theory/46ddf106c0f8fcaeba2e8ee05c030559a5be0a1f/Six-String-Theory-Full-Tour-macOS-arm64.zip">Download VST3 for Mac (Apple silicon)</a>
   &nbsp; · &nbsp;
-  <a href="https://raw.githubusercontent.com/ArneGleason/six-string-theory/76b331b83bc50ba212d0b05694b58b4a15e77adc/Six-String-Theory-Player-Timing-Windows-x64.zip">Download VST3 for Windows (x64)</a>
+  <a href="https://raw.githubusercontent.com/ArneGleason/six-string-theory/ff5c9caf7a8d241a84cd00206aeebb3fe8bc1f9c/Six-String-Theory-Full-Tour-Windows-x64.zip">Download VST3 for Windows (x64)</a>
 </h3>
 
 <p align="center">
@@ -17,7 +17,7 @@ Draw a chord in the piano roll. Pick a guitar, then choose who plays it. Hear th
 
 Six String Theory is a free VST3 instrument. It models six vibrating strings in real time, down to how a pick meets a string that's still ringing. There's no sample library to download.
 
-**Mac** has the Full Tour preview shown here, with 7 players, 21 playing styles, 64 presets and 17 audition loops. **Windows** has the earlier Player Timing preview with 6 players, 59 sounds, 13 loops and the *One More Turn* demo. Both ZIPs include nine MIDI examples.
+The **Full Tour** preview for **Mac** and **Windows** includes 7 players, 21 playing styles, 64 presets and 17 audition loops. Both ZIPs include nine MIDI examples.
 
 ![The Fingerpicker playing Travis Roll on Porch Light. The fretboard shows the thumb on A2 and three higher notes ringing together.](docs/images/travis-roll.png)
 
@@ -63,7 +63,7 @@ The output runs through **Pickup → Tone → Amp → Phaser → Delay → Room*
 
 ## Installation
 
-Quit your host and extract the ZIP. Back up any older copy outside the scan folders. Keep only one version installed. The Mac **Sound** parameter now has 64 positions, so check preset automation in older projects.
+Quit your host and extract the ZIP. Back up any older copy outside the scan folders. Keep only one version installed. The **Sound** parameter now has 64 positions on both platforms. Check preset automation in older projects and reselect sounds by name if needed.
 
 ### Mac (Apple silicon)
 
