@@ -18,7 +18,7 @@ All 17 audition loops follow Player and Player Mode during playback. As written 
 
 ## Output stage
 
-**Load** on the panel and in Banks sets what to recall when browsing or changing the host Sound parameter. Through amp preserves Phaser, Delay and Room. Sound only preserves the entire Output strip. Both choices keep existing bypass settings. See [What a sound remembers](player-personalities.md#what-a-sound-remembers).
+**Banks → Load** sets what to recall when browsing or changing the host Sound parameter. Through amp preserves Phaser, Delay and Room. Sound only preserves the entire Output strip. Both choices keep existing bypass settings. See [What a sound remembers](player-personalities.md#what-a-sound-remembers).
 
 Below the main dials, the signal follows **Pickup → Tone → Amp → Phaser → Delay → Room**. The master volume stays at the top right. Choose a preset from each effect menu and set its amount with the slider underneath. Off bypasses Phaser or Delay, and Dry bypasses Room. Older sounds start with Phaser and Delay off. Room keeps the former Space settings and host IDs.
 

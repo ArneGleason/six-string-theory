@@ -1,7 +1,7 @@
 <h1 align="center"><br><img src="docs/images/tape.png" alt="" width="84" align="middle">Six String Theory</h1>
 
 <h3 align="center">
-  <a href="https://raw.githubusercontent.com/ArneGleason/six-string-theory/46ddf106c0f8fcaeba2e8ee05c030559a5be0a1f/Six-String-Theory-Full-Tour-macOS-arm64.zip">Download VST3 for Mac (Apple silicon)</a>
+  <a href="https://raw.githubusercontent.com/ArneGleason/six-string-theory/8d7a7d2b0578e95a96de5b158efcccaf19f6a781/Six-String-Theory-Full-Tour-macOS-arm64.zip">Download VST3 for Mac (Apple silicon)</a>
   &nbsp; · &nbsp;
   <a href="https://raw.githubusercontent.com/ArneGleason/six-string-theory/97a2df40e31b4d771f5b6789e3a1e9d9ee0152b3/Six-String-Theory-Full-Tour-Windows-x64-Preset-Fix.zip">Download VST3 for Windows (x64)</a>
 </h3>
@@ -23,7 +23,7 @@ The **Full Tour** preview for **Mac** and **Windows** includes 7 players, 21 pla
 
 ## Try one chord three ways
 
-[Download the two-bar MIDI clip from The Audition](https://raw.githubusercontent.com/ArneGleason/six-string-theory/main/docs/audio/the-audition.mid) or draw **A2, E3, A3, C♯4 and E4** together for two bars. Loop it in 4/4 at **112 BPM**. Start your host transport, leave **Groove** at **Half** and use **Full chain** when loading sounds.
+[Download the two-bar MIDI clip from The Audition](https://raw.githubusercontent.com/ArneGleason/six-string-theory/main/docs/audio/the-audition.mid) or draw **A2, E3, A3, C♯4 and E4** together for two bars. Loop it in 4/4 at **112 BPM**. Start your host transport, set **Groove** to **Half** and use **Full chain** when loading sounds.
 
 Load **Electric → Porch Light** and listen with **As written**. Beside the portrait, choose the player on the top line and the mode underneath. Keep the MIDI the same for all three takes.
 
