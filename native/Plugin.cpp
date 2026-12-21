@@ -132,7 +132,7 @@ public:
         }
         scope=param<Choice>("presetScope","Preset Load",juce::StringArray{"Full chain","Through amp","Sound only"},0);
         jassert(scope->getParameterIndex()==sst::scopeIndex);
-        grind=param<Choice>("fretGrind","Fret Grind",juce::StringArray{"Off","Half","Full"},0);
+        grind=param<Choice>("fretGrind","Fret Grind",juce::StringArray{"Off","Half","Full"},2);
         jassert(grind->getParameterIndex()==sst::grindIndex);
         groove=param<Choice>("groove","Groove",juce::StringArray{"Off","Half","Full"},2);
         jassert(groove->getParameterIndex()==sst::grooveIndex);

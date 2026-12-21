@@ -139,16 +139,14 @@ function displayVoice(p){
 let presetScope=0
 function showScope(index){
   presetScope=index
-  for(const id of ['presetScope','libraryScope']){
-    const menu=$(id)
-    menu.selectedIndex=index
-    menu.title=['Load the sound and its entire Output strip',
-      'Load through Amp. Keep Phaser, Delay and Room',
-      'Load the instrument. Keep Pickup, Tone, Amp, Phaser, Delay and Room'][index]
-    menu.onchange=()=>{
-      showScope(menu.selectedIndex)
-      sendNative({type:'presetScope',index:presetScope})
-    }
+  const menu=$('libraryScope')
+  menu.selectedIndex=index
+  menu.title=['Load the sound and its entire Output strip',
+    'Load through Amp. Keep Phaser, Delay and Room',
+    'Load the instrument. Keep Pickup, Tone, Amp, Phaser, Delay and Room'][index]
+  menu.onchange=()=>{
+    showScope(menu.selectedIndex)
+    sendNative({type:'presetScope',index:presetScope})
   }
 }
 function recallVoice(p,presetLoad=false){
@@ -341,7 +339,7 @@ function syncHost([index,eco,level,mode,playerIndex,palm,contacts,slot,tone=5,pi
   showScope(fx[outputEffects.length]??0)
   hostGroove=fx[outputEffects.length+2]??2
   $('groove').selectedIndex=tourPatch?tourSettings.groove:hostGroove
-  showContacts(fx[outputEffects.length+1]??0,'fretGrind')
+  showContacts(fx[outputEffects.length+1]??2,'fretGrind')
   hostVoice={pickup,tone:voiceDials.tone.read(tone),amp:voiceDials.amp.read(amp),
     palmMute:palmDragging?hostVoice.palmMute:palm,contactSounds:contacts,
     space:{room:rooms[room],amount:Math.round(wet)}}

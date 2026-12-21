@@ -180,15 +180,16 @@ static int backgroundCheck(AudioPluginInstance& plugin) {
         if (p->getName(64)=="Player" || p->getName(64)=="Player Mode") p->setValueNotifyingHost(0);
     }
     pump(150);
+    if (!jsCheck(web,@"$('fretGrind').children[2].getAttribute('aria-pressed')==='true' && $('groove').closest('#playerOptions')!==null && $('libraryScope').closest('#library')!==null")) return 78;
     if (!jsCheck(web,@"$('palmMute').max==='100' && $('contactSounds').children[1].getAttribute('aria-pressed')==='true'")) return 50;
-    if (!jsCheck(web,@"$('palmMute').value=35;$('palmMute').oninput();$('contactSounds').children[1].click();$('fretGrind').children[2].click();true")) return 51;
+    if (!jsCheck(web,@"$('palmMute').value=35;$('palmMute').oninput();$('contactSounds').children[1].click();$('fretGrind').children[1].click();true")) return 51;
     pump(150);
     for (auto* p:plugin.getParameters()) {
         if (p->getName(64)=="Palm Mute") {
             if (std::abs(p->getValue()-.35f)>1e-5f) return 52;
             p->setValueNotifyingHost(0);
         } else if (p->getName(64)=="Fret Grind") {
-            if (p->getValue()!=1) return 77;
+            if (p->getValue()!=.5f) return 77;
             p->setValueNotifyingHost(0);
         } else if (p->getName(64)=="Contact Sounds") {
             if (std::abs(p->getValue()-.5f)>1e-5f) return 53;

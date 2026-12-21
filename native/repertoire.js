@@ -140,9 +140,9 @@ function voiceFactory(sounds){
 
 // VST scores use eighth-note units. Leave the diagnostic loops, the
 // pinned fingerstyle arrangement and the browser scores intact.
-// E pedal under Em(add9), Fmaj9(#11) and Cadd9, then B7sus4 to B7(b9).
+// Em(add9), Dadd9/F# and Cadd9/E move the bass E–F#–E, then B7sus4 to B7(b9).
 const openGrips=[
-  [40,47,52,55,59,66],[40,45,53,55,59,64],[40,48,52,55,62,64],
+  [40,47,52,55,59,66],[42,45,50,57,62,64],[40,48,52,55,62,64],
   [47,54,57,59,64],[47,51,57,60,66]
 ]
 // B-flat minor. Let the ninth ring and answer it over G-flat and D-flat.

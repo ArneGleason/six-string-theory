@@ -115,7 +115,6 @@ test('Player editor follows automation without writing back or saving a new soun
       elements[slider.id]=slider
     }
   }
-  elements.presetScope={}
   elements.libraryScope={}
   const context={
     outputEffects,window:{__JUCE__:{backend},addEventListener(){},removeEventListener(){}},
@@ -184,7 +183,7 @@ test('Player editor follows automation without writing back or saving a new soun
   assert.equal(writes.at(-1).index,1)
   const grind=elements.fretGrind.children
   const grindSelection=()=>grind.map(b=>b['aria-pressed'])
-  assert.deepEqual(grindSelection(),[true,false,false])
+  assert.deepEqual(grindSelection(),[false,false,true])
   grind[1].onclick()
   assert.deepEqual(grindSelection(),[false,true,false])
   assert.equal(writes.at(-1).type,'fretGrind')
@@ -274,8 +273,8 @@ test('Player editor follows automation without writing back or saving a new soun
   assert.equal(old.pickup,0)
   recall(saved)
   assert.equal(elements.space.amount,9)
-  elements.presetScope.selectedIndex=2
-  elements.presetScope.onchange()
+  elements.libraryScope.selectedIndex=2
+  elements.libraryScope.onchange()
   assert.equal(elements.libraryScope.selectedIndex,2)
   assert.equal(writes.at(-1).type,'presetScope')
   const dry={pickup:1,tone:2,amp:0,delayPreset:6,palmMute:17}
@@ -289,7 +288,7 @@ test('Player editor follows automation without writing back or saving a new soun
   assert.equal(strings.delayPreset,0)
   elements.libraryScope.selectedIndex=1
   elements.libraryScope.onchange()
-  assert.equal(elements.presetScope.selectedIndex,1)
+  assert.equal(writes.at(-1).index,1)
   const amp={...dry}
   recall(amp,true)
   assert.equal(amp.amp,0)

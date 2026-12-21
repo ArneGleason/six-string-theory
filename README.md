@@ -33,7 +33,7 @@ Load **Electric → Porch Light** and listen with **As written**. Beside the por
 | [0:18](https://arnegleason.github.io/six-string-theory/Six-String-Theory-The-Audition.mp4#t=18.48) | The Funk Player · **Sixteenth Pocket** | Porch Light | Short chords leave gaps for the muted scratches. |
 | [0:23](https://arnegleason.github.io/six-string-theory/Six-String-Theory-The-Audition.mp4#t=22.77) | The Architect · **Crosscut** | Angle Iron | A seven-note picking pattern slips across the bar line. Listen for it to line up again after seven bars. |
 
-Automate **Player** and **Player Mode** to switch styles for the chorus. Use **Groove** to turn the timing shifts off, halve them or bring them up to full strength while keeping the accents and picking pattern. The [seven players and their 21 modes](docs/player-personalities.md) also work on all 17 built-in loops. Try The Minimalist for walking bass, The Romantic for legato, The Tapper for wide reaches and The Driver for tight rhythm parts.
+Automate **Player** and **Player Mode** to switch styles for the chorus. Use **Groove** below the player to turn the timing shifts off, halve them or bring them up to full strength while keeping the accents and picking pattern. The [seven players and their 21 modes](docs/player-personalities.md) also work on all 17 built-in loops. Try The Minimalist for walking bass, The Romantic for legato, The Tapper for wide reaches and The Driver for tight rhythm parts.
 
 ## Two ways to explore inside the VST
 
@@ -50,7 +50,7 @@ Automate **Player** and **Player Mode** to switch styles for the chorus. Use **G
 | --- | --- |
 | **Banks** | 64 sounds in ten banks, from electric and acoustic guitars to glass and metal. Flatwound, Pick Bass, Upright and P Bass Drive play an octave below written pitch. |
 | **Fretboard and Picking** | Watch the mapper find a reachable shape or click a fret yourself. Set strum spread, stroke balance, up, down, alternate or economy picking. |
-| **Playing detail** | Adjust Palm Mute and Contact Sounds. Listen for hammer-ons, pull-offs and taps as the player moves up the neck. Try Fret Grind with mod-wheel vibrato or MPE bends. |
+| **Playing detail** | Adjust Palm Mute and Contact Sounds. Listen for hammer-ons, pull-offs and taps as the player moves up the neck. Fret Grind starts at Full. Try it with mod-wheel vibrato or MPE bends. |
 | **Motion and Partials** | Watch a pluck, strike or sustained note evolve. Shape force, position, ring, feedback, harmonic decay, compression and side modes. Compare Full and Economy quality. |
 | **Resonator and modulation** | Couple strings through a shared wood, plastic or metal body. Move a control with an LFO, then adjust pan and stereo width. |
 | **A/B and My sounds** | Copy A to B, change one thing and compare it on the same loop. Save your own sounds and export a JSON backup. |
@@ -59,7 +59,7 @@ Automate **Player** and **Player Mode** to switch styles for the chorus. Use **G
 
 The output runs through **Pickup → Tone → Amp → Phaser → Delay → Room**. To get the opening lead from *The Audition*, load **Electric → Signal Flare**. Its bridge humbucker drives the combo amp. Delay follows the host, audition loop or tour tempo.
 
-**Load** controls what changes when you browse. **Full chain** recalls everything in the strip. **Through amp** keeps your current effects. **Sound only** keeps the whole strip. Bypass effects first if you want to stay dry. Player, Groove, MIDI/MPE, quality and master level stay independent.
+**Banks → Load** controls what changes when you browse. **Full chain** recalls everything in the strip. **Through amp** keeps your current effects. **Sound only** keeps the whole strip. Bypass effects first if you want to stay dry. Player, Groove, Fret Grind, MIDI/MPE, quality and master level stay independent.
 
 ## Installation
 

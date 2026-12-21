@@ -3,7 +3,7 @@
 html,body{background:#24292c;overscroll-behavior:none}
 body{display:block;place-items:normal;padding:0;margin:0;min-height:0}
 #instrument{
-  position:fixed;inset:0;overflow:hidden;--foot:46px;--rail:clamp(14px,1.83vw,24px);
+  position:fixed;inset:0;overflow:hidden;--player-width:218px;--foot:46px;--rail:clamp(14px,1.83vw,24px);
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
   font-variant-numeric:tabular-nums
 }
@@ -46,17 +46,19 @@ header{padding-block:10px}
 .transport .timeline .row{display:grid;grid-template-rows:15px 15px;gap:0;white-space:nowrap}
 #bar{color:var(--mint)}
 #tempo{font-size:11px}
-#tourStrip{flex-wrap:nowrap}
+#playerOptions{background:#181c1e;align-items:flex-start;padding:0 26px 8px 21px}
+.grooveChoice{display:flex;align-items:center;justify-content:center;gap:10px;
+  flex:0 0 var(--player-width);font-size:12px;font-weight:600;color:#c1d2cf}
+#groove{height:26px;width:105px;font-size:12px;color:var(--mint);border-color:#40534f}
+#playerOptions > :is(#suggestions,#tourStrip){flex:1;flex-wrap:nowrap;padding:0;background:transparent}
 #tourClick{flex:none;min-width:70px}
 #tourClick::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#718080;margin-right:6px}
 #tourClick[aria-pressed=true]{color:var(--mint);border-color:#548470;background:#203b35}
 #tourClick[aria-pressed=true]::before{background:var(--mint);box-shadow:0 0 6px #77ffcb70}
 #tourStrip .joined{min-width:0}
 #tourNextSound{flex:1;min-width:0}
-#suggestions{height:34px;flex-wrap:nowrap}
 .scopeMenu{flex:none;display:flex;align-items:center;gap:6px;font-size:12px;color:#b5c4c5}
 .scopeMenu select{font-size:12px;height:26px;width:121px;color:var(--mint);border-color:#40534f}
-#suggestions .scopeMenu{border-right:1px solid #415052;padding-right:10px;margin-right:2px}
 .libHead .scopeMenu select{height:33px}
 .libHead #searchSounds{min-width:0}
 #trySounds{min-width:0}
@@ -103,7 +105,7 @@ footer{gap:10px;padding-right:26px}
 #pitchPanel{max-height:var(--controller-height,405px);overscroll-behavior:contain}
 
 /* The track occupies the controls' right margin at every zoom level. */
-header,.transport,.neck,#picking,#finger,#modPanel,#resonator,#suggestions,#tourStrip,#details,.partials{padding-right:26px}
+header,.transport,.neck,#picking,#finger,#modPanel,#resonator,#details,.partials{padding-right:26px}
 #panelRail{position:absolute;inset:0 0 var(--foot) auto;width:var(--rail);touch-action:none;
   background:#11191b;border-left:1px solid #394649;cursor:pointer;outline-offset:-2px}
 #panelThumb{position:absolute;inset:0 2px auto;border-radius:8px;background:#75b3a8;

@@ -21,7 +21,7 @@ struct Controls {
     int pickup=0;
     double amp=0;
     FxSettings fx{};
-    double fretGrind=0, groove=1;
+    double fretGrind=1, groove=1;
 };
 
 struct Engine {

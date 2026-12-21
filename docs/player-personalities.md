@@ -12,7 +12,7 @@ Play [player-study.mid](audio/player-study.mid) from the host on the Steel Strin
 
 Use the arrows or the top menu beside the portrait to choose **Player**. The lower menu sets **Player Mode**. The two stepped controls can be automated independently. Switching player keeps the mode slot. For instance, switching from The Driver to The Tapper in slot II changes Tight Chug to Fusion. On host MIDI, As written bypasses both the interpretation and the mode. Sound, A/B, Palm Mute and Contact Sounds retain their own settings.
 
-**Groove** in Picking scales the player's swing and the way timing shifts across a bar. Full uses the player's timing, Half halves each offset and Off follows the incoming timing. All three keep the picking pattern, strum spread, accents and articulations. Try Half on a straight eighth-note bass line or Off when the clip already has swing. The control follows host automation and stays put when you change sounds. It needs a running beat clock for live input. The loops and Full Tour supply their own clock. In the song, Groove scales the amount written for each section.
+**Groove**, just below the player portrait, scales the player's swing and the way timing shifts across a bar. Full uses the player's timing, Half halves each offset and Off follows the incoming timing. All three keep the picking pattern, strum spread, accents and articulations. Try Half on a straight eighth-note bass line or Off when the clip already has swing. The control follows host automation and stays put when you change sounds. It needs a running beat clock for live input. The loops and Full Tour supply their own clock. In the song, Groove scales the amount written for each section.
 
 Both Full Tour downloads include Player-Modes.mid. Try it on Steel String at 100 BPM. The original audition starts with ten seconds of As written and goes through The Tapper. The Architect has four dedicated loops in Full Tour. Each mode gets ten seconds with the same four chords and the same lead line.
 
@@ -79,7 +79,7 @@ Choose **Open voicings** and try The Romantic, The Funk Player and The Fingerpic
 
 | Loop | BPM | Featured player | Try this sound | Listen for |
 | --- | ---: | --- | --- | --- |
-| Open voicings | 88 | As written | Across the Neck | An E pedal under Em(add9), Fmaj9(♯11) and Cadd9, then B7sus4 to B7(♭9) |
+| Open voicings | 88 | As written | Across the Neck | Hear the bass rise and fall through Em(add9), Dadd9/F♯ and Cadd9/E, then B7sus4 to B7(♭9) |
 | String crossing | 112 | As written | Cut Wire | A high C colours B♭m9 and then G♭maj7(♯11) |
 | Tight Chug | 112 | The Driver, II | Iron Heel | The F♯ Phrygian half step between low F♯ and G power chords |
 | Travis Roll | 98 | The Fingerpicker, II | Porch Light | A6, D9/F♯, A6/E and E9 over a muted thumb |
@@ -98,7 +98,7 @@ The other seven loops keep their reference parts. **Fingerstyle** retains the or
 
 ## What a sound remembers
 
-The **Load** menu on the panel and in Banks controls the next sound change. The host parameter **Preset Load** remembers the same choice per instance. Set it before changing Sound.
+The **Load** menu in **Banks** controls the next sound change. The host parameter **Preset Load** remembers the same choice per instance. Set it before changing Sound.
 
 | Load | Replaces | Keeps |
 | --- | --- | --- |
@@ -166,7 +166,7 @@ Under **Picking**, set **Fret Grind** to **Half** and hold a fretted note with *
 
 As a finger moves sideways, the model slows some of the decay in the first three harmonics and feeds irregular impulses into higher harmonics. The amount follows movement, pressure and remaining string energy. Split Bend and MPE member bends affect only the moving string. The contact dies away when a bend stops moving. Open strings, longitudinal slides and the global whammy bar add no grind.
 
-Fret Grind has its own automatable parameter, with Off, Half and Full at 0%, 50% and 100%. It defaults to Off and stays with the project across player and sound changes. **Contact Sounds** still sets attack and release texture independently.
+Fret Grind has its own automatable parameter, with Off, Half and Full at 0%, 50% and 100%. New instances start at Full. Each project remembers its setting across player and sound changes. **Contact Sounds** still sets attack and release texture independently.
 
 ## Original listening study
 

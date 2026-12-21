@@ -646,7 +646,7 @@ int main(int argc,char** argv) try {
         check(groove.isAutomatable() && groove.getNumSteps()==3 && groove.getValue()==1 &&
               groove.getValueForText("Half")==.5f && groove.getValueForText("Off")==0.f,"Groove metadata");
         auto& grind=parameter(plugin,"Fret Grind");
-        check(grind.isAutomatable() && grind.getNumSteps()==3 && grind.getValue()==0 &&
+        check(grind.isAutomatable() && grind.getNumSteps()==3 && grind.getDefaultValue()==1 && grind.getValue()==1 &&
               grind.getValueForText("Half")==.5f && grind.getValueForText("Full")==1.f,"Fret Grind metadata");
         for (auto name:names) {
             auto& p=parameter(plugin,name);

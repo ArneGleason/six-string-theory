@@ -14,7 +14,7 @@ const source=read('SixStrings.html')
 const room=source.match(/<div id="ambience"[\s\S]*?<\/div>/)[0]
 const output=read('native/output.html').replace('<!-- room -->',room
   .replace('class="row"','class="row pedal"').replace('>Space<','>Room<').replace('Space amount','Room amount'))
-const scopeMenu=id=>`<label class="scopeMenu">Load<select id="${id}" aria-label="Preset load">
+const scopeMenu=`<label class="scopeMenu">Load<select id="libraryScope" aria-label="Preset load">
   <option>Full chain</option><option>Through amp</option><option>Sound only</option>
 </select></label>`
 const html=source.replace(room,'')
@@ -36,8 +36,14 @@ const html=source.replace(room,'')
     <footer><span id="noteIndicator" role="img" aria-label="Note activity" title="Mint for incoming notes · Amber for auditions">
       <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M6 3.4 14 1v10a3 2.2 -15 1 1-1.6-2V5L7.6 6.4v6a3 2.2 -15 1 1-1.6-2Z"/></svg>
       <i id="activity"></i></span>`)
-  .replace('<button id="toggleTry"',scopeMenu('presetScope')+'<button id="toggleTry"')
-  .replace('<button id="closeLibrary"',scopeMenu('libraryScope')+'<button id="closeLibrary"')
+  // Keep Groove outside both swappable rows and the tour's inert player strip.
+  .replace('<div id="suggestions"',match=>`<div id="playerOptions" class="row">
+    <label class="grooveChoice" title="Scale player swing and bar timing. Off keeps picking, dynamics and articulation. Independent of sound presets.">
+      Groove <select id="groove"><option>Off</option><option>Half</option><option selected>Full</option></select>
+    </label>
+    `+match)
+  .replace('<section class="neck">','</div><section class="neck">')
+  .replace('<button id="closeLibrary"',scopeMenu+'<button id="closeLibrary"')
   .replace('<button id="play"',`<div id="audition" role="group" aria-label="Audition">
     <button id="play"`)
   .replace('<select id="phrase"',`<div class="loopChoice"><label for="phrase">Loop</label><select id="phrase"`)
@@ -53,10 +59,10 @@ const html=source.replace(room,'')
 <p>The note light in the footer flashes mint for incoming notes and amber for the built-in loops and tour. The portrait lights up on the player’s strokes. Hold a chord to see how the player turns one input into several attacks.</p>
 <p><strong>Meet the players.</strong> Loop Open voicings with As written. Keep the same sound and use the portrait menu to choose The Fingerpicker. Choose Travis Roll on the line below and listen for the bass alternating under the higher notes. Now try The Funk Player with Offbeat Stabs. Listen to the spaces between the attacks.</p>
 <p>Try the same comparison on a held chord from your piano roll. Player and Player Mode also work on incoming notes. You can automate both in your DAW. As written turns the player off.</p>
-<p><strong>The Driver.</strong> Choose Iron Heel. Hold a low E power chord for Tight Chug’s gallop. Now add the higher strings and switch to Punk Drive. The pick skims the low strings between wide downstrokes. Hold a chord at 120 BPM or slower for sixteenths, or above 120 for eighths. Groove off keeps the accents and straightens the timing.</p>
+<p><strong>The Driver.</strong> Choose Iron Heel. Hold a low E power chord for Tight Chug’s gallop. Now add the higher strings and switch to Punk Drive. The pick skims the low strings between wide downstrokes. Hold a chord at 120 BPM or slower for sixteenths, or above 120 for eighths. Set Groove below the player to Off to keep the accents and straighten the timing.</p>
 <p><strong>The Architect.</strong> Hold a chord for Crosscut’s rolling eighths. The seven-note pattern carries across chord changes and loop wraps, coming back into phase at bar 29. Try Crosscut A or B with Angle Iron. Each plays one guitar. B enters a sixteenth later. Try Split Bend with a two-note grip. One fretted note bends up a semitone, or a whole tone on hard attacks. Glissando slides between adjacent notes that can share a fretted string. Try the matching loops with Angle Iron, Signal Flare and Endless Line.</p>
-<p><strong>Fret Grind.</strong> Try Half on a fretted note with The Romantic or raise the mod wheel. Listen for extra sustain and a faint rub as the finger moves. Split Bend and MPE bends work per string. The global whammy and open strings bypass it. Contact Sounds handles the attacks and releases separately.</p>
-<p><strong>Load</strong> sets what changes when you browse sounds or automate Sound. Full chain loads everything in the Output strip. Through amp keeps your Phaser, Delay and Room. Sound only keeps the whole strip. To use external effects, set Phaser and Delay to Off and Room to Dry, then choose Through amp. A/B and Return restore complete snapshots.</p>
+<p><strong>Fret Grind.</strong> New instances start at Full. Try a fretted note with The Romantic or raise the mod wheel, then compare Half and Off. Changing players or sounds keeps your setting. Listen for extra sustain and a faint rub as the finger moves. Split Bend and MPE bends work per string. The global whammy and open strings bypass it. Contact Sounds handles the attacks and releases separately.</p>
+<p><strong>Banks → Load</strong> sets what changes when you browse sounds or automate Sound. Full chain loads everything in the Output strip. Through amp keeps your Phaser, Delay and Room. Sound only keeps the whole strip. To use external effects, set Phaser and Delay to Off and Room to Dry, then choose Through amp. A/B and Return restore complete snapshots.</p>
 <p>Use the percentage menu at the bottom to size the panel. Fit screen uses the space available on this display. When the arrows appear, scroll with two fingers, the mouse wheel or the bar on the right. Drag knobs up or down, hold Shift for finer changes and double-click to reset.</p>`)
   .replace('Rate sets the speed and Depth sets the pitch swing at full wheel.', 'Rate sets the typical speed and Depth limits each movement. A straight note pushes up. A raised note relaxes and returns to the bend.')
   .replace('▶ Preset tour','▶ Full Tour')

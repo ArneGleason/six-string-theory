@@ -2,11 +2,11 @@
 .transport{gap:10px}
 .transport .timeline{min-width:106px}
 .timeline .row{flex-wrap:wrap;gap:2px 6px}
-#playerStrip{display:flex;align-items:center;flex:none;border:1px solid #49615c;border-radius:7px;background:#202c2e;height:40px}
+#playerStrip{width:var(--player-width);display:flex;align-items:center;flex:none;border:1px solid #49615c;border-radius:7px;background:#202c2e;height:40px}
 #playerStrip button{height:100%;padding:0 7px;border:0;background:none;box-shadow:none;font:22px/1 var(--mono);color:var(--muted)}
 #playerStrip button:hover{color:var(--mint);background:#394745}
 #playerStrip svg{width:32px;height:32px;flex:none;color:var(--portrait);background:var(--portrait);border-radius:50%;fill:#162023}
-#playerStrip .playerMenus{display:grid;width:128px;padding-left:7px}
+#playerStrip .playerMenus{display:grid;flex:1;min-width:0;padding-left:7px}
 #playerStrip label{display:flex;align-items:center;justify-content:space-between;position:relative;padding-right:3px;height:18px;cursor:pointer}
 #playerStrip label:after{content:'⌄';font:13px/1 var(--mono);color:var(--muted)}
 #playerStrip strong{font-size:13px;white-space:nowrap}
@@ -17,8 +17,6 @@
 #playerStrip:focus-within,#playerStrip:hover{border-color:var(--portrait)}
 #playerStrip label:focus-within{outline:1px solid var(--mint)}
 #picking .touchRow{gap:10px;margin-top:9px;flex-wrap:wrap}
-#picking .touchRow .grooveChoice{display:flex;align-items:center;gap:6px}
-#picking #groove{min-width:64px;padding-inline:4px}
 #picking .touchRow .row{gap:7px;flex:1}
 #picking .touchRow .contactChoice{flex:0 0 auto;gap:10px}
 #tone,#amp{width:40px;--angle:0deg}
@@ -48,14 +46,11 @@
     <div class="row contactChoice" title="Adds sustain and fret texture during player or mod-wheel vibrato and individual string bends. Independent of Contact Sounds and presets.">
       <span id="grindLabel">Fret Grind</span>
       <div class="joined" id="fretGrind" role="group" aria-labelledby="grindLabel">
-        <button type="button" aria-pressed="true">Off</button>
+        <button type="button" aria-pressed="false">Off</button>
         <button type="button" aria-pressed="false">Half</button>
-        <button type="button" aria-pressed="false">Full</button>
+        <button type="button" aria-pressed="true">Full</button>
       </div>
     </div>
-    <label class="grooveChoice" title="Scale player swing and bar timing. Off keeps picking, dynamics and articulation. Independent of sound presets.">
-      Groove <select id="groove"><option>Off</option><option>Half</option><option selected>Full</option></select>
-    </label>
   </div>
 </template>
 <div id="playerStrip" role="group" aria-label="MIDI player">

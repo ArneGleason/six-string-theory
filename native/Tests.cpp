@@ -1000,6 +1000,8 @@ static void tourAccents() {
 }
 static void tourPlayers() {
     sst::Engine e;
+    check(e.controls.fretGrind==1,"Fret Grind startup");
+    e.controls.fretGrind=0; // The tour's scripted bend fills still supply their own grind.
     e.controls.player=sst::minimalist;
     e.controls.mode=1;
     e.controls.amp=3;
